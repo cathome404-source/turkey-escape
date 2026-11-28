@@ -67,7 +67,7 @@ TE.hud = (function () {
       // "Almost caught" warning when the farmer is right behind —
       // not while hidden in the hay, where he cannot see the turkey.
       const gap = t.x - game.farmer.x;
-      if (gap < 150 && !t.hidden) {
+      if (gap < 220 && !t.hidden) {
         ctx.fillStyle = "#d92b2b";
         ctx.font = "bold 30px sans-serif";
         ctx.textAlign = "center";
@@ -140,8 +140,8 @@ TE.hud = (function () {
       // The turkey, big and fully visible, standing clear of the
       // bushes at the left of the title scene.
       ctx.save();
-      ctx.translate(150, 600);
-      ctx.scale(1.9, 1.9);
+      ctx.translate(200, 600);
+      ctx.scale(1.7, 1.7);
       TE.render.drawTurkey(ctx, {
         x: 0, y: 0, invuln: 0, runPhase: 0.6,
         hidden: false, grounded: true,
@@ -163,7 +163,7 @@ TE.hud = (function () {
     drawEnd(ctx, game, mouse) {
       const cfg = TE.config;
       const won = game.state === "escaped";
-      ctx.fillStyle = won ? "rgba(46,74,30,0.72)" : "rgba(60,10,10,0.72)";
+      ctx.fillStyle = won ? "rgba(46,74,30,0.60)" : "rgba(60,10,10,0.72)";
       ctx.fillRect(0, 0, cfg.W, cfg.H);
       ctx.fillStyle = won ? "#ffd23e" : "#ff6b5e";
       ctx.font = "bold 76px sans-serif";

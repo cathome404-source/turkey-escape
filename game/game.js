@@ -239,7 +239,7 @@ TE.game = (function () {
         // lengths behind — haystack, farmer and turkey all in frame,
         // nobody covering anybody.
         const hay = g.world.haystacks.find((h) => h.x > 3000) || g.world.haystacks[0];
-        g.turkey.x = hay.x + 260;
+        g.turkey.x = hay.x + 200;
         g.farmer.x = g.turkey.x - 200;
         g.farmer.state = "chase";
         g.farmer.chasing = true;

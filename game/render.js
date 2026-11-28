@@ -38,12 +38,15 @@ TE.render = (function () {
       ctx.lineTo(sunX + Math.cos(a) * 72, 90 + Math.sin(a) * 72);
       ctx.stroke();
     }
-    // Birds: small dark "v" marks drifting across the sky.
+    // Birds: small dark "v" marks drifting across the sky. Their
+    // fixed spots keep clear of the title text on the title screen.
     ctx.strokeStyle = "rgba(70,45,20,0.75)";
     ctx.lineWidth = 3;
-    for (let i = 0; i < 5; i++) {
-      const bx = ((i * 263 + 180 - camX * 0.12) % 1400 + 1400) % 1400 - 60;
-      const by = 70 + i * 38;
+    const birdSpots = [
+      [90, 60], [280, 130], [520, 56], [1010, 80], [1150, 170],
+    ];
+    for (const [bx0, by] of birdSpots) {
+      const bx = ((bx0 - camX * 0.12) % 1400 + 1400) % 1400 - 60;
       ctx.beginPath();
       ctx.moveTo(bx - 12, by);
       ctx.quadraticCurveTo(bx - 4, by - 8, bx, by);
@@ -155,15 +158,16 @@ TE.render = (function () {
       for (let y = 400; y <= 600; y += 50) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cfg.W, y); ctx.stroke();
       }
-      // Readable KITCHEN sign on the wall.
+      // Readable KITCHEN sign on the wall (below the HUD bar and
+      // the mute pill, clear of the shelf).
       ctx.fillStyle = "rgba(46,28,10,0.85)";
-      ctx.fillRect(36, 66, 250, 56);
+      ctx.fillRect(36, 140, 250, 56);
       ctx.strokeStyle = "#ffd23e";
       ctx.lineWidth = 3;
-      ctx.strokeRect(36, 66, 250, 56);
+      ctx.strokeRect(36, 140, 250, 56);
       ctx.fillStyle = "#ffd23e";
       ctx.font = "bold 34px sans-serif";
-      ctx.fillText("KITCHEN", 52, 106);
+      ctx.fillText("KITCHEN", 52, 180);
       // Shelf with jars (fixed to the camera so the kitchen always
       // reads dense, wherever the turkey is).
       ctx.fillStyle = "#6e4a2f";
