@@ -51,6 +51,13 @@ TE.comboMultiplier = function (streak) {
 TE.turkeyUpdate = function (t, dt, input, world, farmer) {
   const cfg = TE.config;
 
+  // Dash meter refill (v4): refills on its own while the run is in
+  // progress — including while hidden, so hiding cannot stall it.
+  if (t.dashT > 0) t.dashT -= dt;
+  else if (t.dashMeter < 1) {
+    t.dashMeter = Math.min(1, t.dashMeter + dt / cfg.DASH_REFILL_S);
+  }
+
   // Hiding: ducked in the hay, the turkey stays put until it slips
   // out — H again, or any move / jump key. Unhiding with H returns
   // at once so the same press cannot instantly re-hide the turkey.
@@ -89,15 +96,10 @@ TE.turkeyUpdate = function (t, dt, input, world, farmer) {
   // Dash (v4): Shift spends the whole meter for a short burst of
   // horizontal speed. Only when the meter is full, never while
   // hidden (Shift must not unhide the turkey or spend meter).
-  // The meter refills on its own while the run is in progress.
   if (input.wasPressed("dash") && t.dashMeter >= 1 && t.dashT <= 0) {
     t.dashT = cfg.DASH_DURATION_S;
     t.dashMeter = 0;
     TE.audio.dash();
-  }
-  if (t.dashT > 0) t.dashT -= dt;
-  else if (t.dashMeter < 1) {
-    t.dashMeter = Math.min(1, t.dashMeter + dt / cfg.DASH_REFILL_S);
   }
 
   // Speed: dash burst, sprint, steady run, or slow down. A stumble
