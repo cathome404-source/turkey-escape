@@ -287,8 +287,15 @@ TE.hud = (function () {
       }
       ctx.fillStyle = "#fde6a8";
       ctx.font = "22px sans-serif";
-      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Dash: Shift  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 436);
-      ctx.fillText("Grab corn for points, feathers +50, golden eggs +1 life. Jump fences, dodge ovens and knives.", cfg.W / 2, 464);
+      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 436);
+      // Dash benefit line (v5): the title sells what the dash does,
+      // in plain words, on its own gold line — not a bare "Dash: Shift".
+      ctx.fillStyle = "#ffd23e";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText("Dash: Shift — burst of speed to escape the farmer", cfg.W / 2, 464);
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "22px sans-serif";
+      ctx.fillText("Grab corn for points, feathers +50, golden eggs +1 life. Jump fences, dodge ovens and knives.", cfg.W / 2, 492);
       ctx.textAlign = "left";
       button(ctx, this.startButton, "START  ▶", inside(this.startButton, mouse));
       ctx.fillStyle = "#fde6a8";
