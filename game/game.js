@@ -230,8 +230,17 @@ TE.game = (function () {
       },
       toChase: () => {
         if (g.state !== "playing") startRun(g);
-        g.turkey.x = 5200;
-        g.farmer.x = g.turkey.x - 120;
+        // Re-posed v2 chase: pick a haystack mid-course, put the
+        // turkey just past it, and the farmer one to two body
+        // lengths behind — haystack, farmer and turkey all in frame,
+        // nobody covering anybody.
+        const hay = g.world.haystacks.find((h) => h.x > 3000) || g.world.haystacks[0];
+        g.turkey.x = hay.x + 260;
+        g.farmer.x = g.turkey.x - 200;
+        g.farmer.state = "chase";
+        g.farmer.chasing = true;
+        g.farmer.graceT = 0;
+        g.farmer.chaseFlash = 0.9;
         g.camX = g.turkey.x - 320;
       },
       win: () => { if (g.state === "playing") endRun(g, true); },
