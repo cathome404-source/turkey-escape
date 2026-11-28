@@ -486,9 +486,13 @@ TE.game = (function () {
         g.camX -= 80;
         g.turkey.dashT = TE.config.DASH_DURATION_S;
         g.turkey.dashMeter = 0.45;
+        // v6: the burst presentation (callout, ghosts, wide streaks)
+        // outlives the 0.33 s burst so the screenshot lands on it.
+        g.turkey.dashPopT = 0.6;
       },
       dashMeter: () => g.turkey.dashMeter,
       dashing: () => g.turkey.dashT > 0,
+      dashPop: () => g.turkey.dashPopT > 0,
       dashTimeLeft: () => Math.max(0, g.turkey.dashT),
       win: () => { if (g.state === "playing") endRun(g, true); },
       lose: () => { if (g.state === "playing") endRun(g, false); },

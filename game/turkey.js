@@ -28,6 +28,11 @@ TE.newTurkey = function () {
     hideBlocked: 0,         // seconds the "TOO CLOSE TO HIDE!" flash shows
     dashMeter: 1,           // 0..1 — full = a dash is ready (v4)
     dashT: 0,               // seconds of dash burst left (v4)
+    dashPopT: 0,            // seconds the DASH! burst presentation
+                            // (callout, ghosts, wide streaks) stays
+                            // visible — display-only, outlives the
+                            // 0.33 s burst so a screenshot can catch
+                            // it (v6). Never affects dash math.
     prevY: cfg.GROUND_Y,    // feet y last frame, for landing on oven tops
     runPhase: 0,            // leg-animation phase
     distanceM: 0,
@@ -57,6 +62,9 @@ TE.turkeyUpdate = function (t, dt, input, world, farmer) {
   else if (t.dashMeter < 1) {
     t.dashMeter = Math.min(1, t.dashMeter + dt / cfg.DASH_REFILL_S);
   }
+  // Burst presentation timer (v6, display-only): counts down on
+  // its own clock; the render layer reads this, never dashT.
+  if (t.dashPopT > 0) t.dashPopT -= dt;
 
   // Hiding: ducked in the hay, the turkey stays put until it slips
   // out — H again, or any move / jump key. Unhiding with H returns
@@ -99,6 +107,7 @@ TE.turkeyUpdate = function (t, dt, input, world, farmer) {
   if (input.wasPressed("dash") && t.dashMeter >= 1 && t.dashT <= 0) {
     t.dashT = cfg.DASH_DURATION_S;
     t.dashMeter = 0;
+    t.dashPopT = 0.6; // v6: burst presentation outlives the burst
     TE.audio.dash();
   }
 

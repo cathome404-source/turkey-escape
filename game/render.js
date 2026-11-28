@@ -501,32 +501,82 @@ TE.render = (function () {
     const airborne = !t.grounded;
     ctx.save();
     ctx.translate(sx, feetY);
-    // Dash burst (v5): speed lines trailing behind the turkey while
-    // it dashes, big and bright enough to read at a glance in a
-    // 1280x720 still and shrunk to 256x144. Each line is a dark
-    // under-stroke (reads against the bright sky) with a bright gold
-    // or white core (reads against the dark ground), 8 lines over a
-    // wide vertical band, 3-4x longer than v4.
-    if (t.dashT > 0) {
-      const lines = [
-        [-48, -100, -168, "#ffd23e"], [-54, -76, -170, "#ffffff"],
-        [-48, -52, -166, "#ffd23e"], [-56, -28, -168, "#ffffff"],
-        [-48, -6, -158, "#ffd23e"], [-52, -88, -164, "#ffffff"],
-      ];
-      for (const [x1, y, x2, color] of lines) {
-        ctx.strokeStyle = "rgba(46,28,10,0.5)";
-        ctx.lineWidth = 8;
+    // Dash burst presentation (v6): the burst is a real in-game
+    // moment, so it gets real in-game dressing — ghost afterimages
+    // trailing behind, and a big "DASH!" burst callout above the
+    // turkey, in the game's existing popup language ("+10",
+    // "MISSION COMPLETE"). Shown while dashPopT runs, i.e. the
+    // 0.33 s burst plus a short linger so a screenshot can catch
+    // it; fades out in the last 0.25 s. Drawn before the turkey
+    // body, so the turkey itself always stays on top.
+    if (t.dashPopT > 0) {
+      const popA = t.dashPopT > 0.25 ? 1 : Math.max(0, t.dashPopT / 0.25);
+      ctx.save();
+      ctx.globalAlpha = popA;
+      // Ghost afterimages: simplified turkey silhouettes trailing
+      // behind at increasing offsets, fading out — visible shapes
+      // at 144p, not thin lines. The nearer ghost sits in the open
+      // gap ahead of the haystack; the farther one is faint enough
+      // to sit over it without hiding it.
+      const ghosts = [[-85, 0.32], [-165, 0.18]];
+      for (const [dx, alpha] of ghosts) {
+        ctx.save();
+        ctx.globalAlpha = alpha * popA;
+        ctx.fillStyle = "#5d3617";
+        for (let i = -2; i <= 2; i++) {
+          ctx.save();
+          ctx.translate(dx, 0);
+          ctx.rotate(i * 0.38);
+          ctx.beginPath();
+          ctx.ellipse(-30, -62, 11, 34, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.translate(dx, 0);
         ctx.beginPath();
-        ctx.moveTo(x1, y);
-        ctx.lineTo(x2, y);
-        ctx.stroke();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 4;
+        ctx.ellipse(0, -46, 34, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(18, -92, 12, 44);
         ctx.beginPath();
-        ctx.moveTo(x1, y);
-        ctx.lineTo(x2, y);
-        ctx.stroke();
+        ctx.ellipse(26, -96, 15, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.restore();
       }
+      // "DASH!" burst callout: a dark starburst with gold rim,
+      // gold letters with a dark outline, ~96 px tall at 720p so
+      // the word still reads ~19 px tall at 144p. Centred above
+      // and ahead of the turkey — clear of the farmer, his "!"
+      // and bark (all far left), the "[H] HIDE" tag (drawn last,
+      // after this, and sitting left of here), and the banners
+      // above (top edge y ~315, zone banner bottom is 312).
+      const ccx = 185, ccy = -180;
+      ctx.beginPath();
+      const spikes = 12;
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? 1 : 0.62;
+        const px = ccx + Math.cos(a) * 180 * r;
+        const py = ccy + Math.sin(a) * 100 * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(46,28,10,0.92)";
+      ctx.fill();
+      ctx.strokeStyle = "#ffd23e";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.font = "bold 96px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = "#2e1c0a";
+      ctx.strokeText("DASH!", ccx, ccy + 34);
+      ctx.fillStyle = "#ffd23e";
+      ctx.fillText("DASH!", ccx, ccy + 34);
+      ctx.textAlign = "left";
+      ctx.restore();
       ctx.fillStyle = "rgba(255,210,62,0.35)";
       ellipse(ctx, -10, -46, 72, 62);
     }
@@ -780,12 +830,51 @@ TE.render = (function () {
     ctx.fillRect(sx - 8, gy - 312, 216, 18);
   }
 
+  // Dash streaks (v6): wide high-contrast horizontal bands that
+  // span most of the frame while the burst presentation is up.
+  // Drawn here — before the haystacks, the farmer and the turkey —
+  // so they pass BEHIND every character and can never cover one
+  // (the v5 first attempt's barcode-over-the-farmer failure).
+  // The sky bands span ~70-78% of the frame width; the two
+  // body-height bands trail behind the turkey only, ending at its
+  // beak. All fade out with the burst presentation timer.
+  function drawDashStreaks(ctx, turkey, camX) {
+    if (!turkey.dashPopT || turkey.dashPopT <= 0) return;
+    const popA = turkey.dashPopT > 0.25 ? 1 : Math.max(0, turkey.dashPopT / 0.25);
+    const sx = turkey.x - camX;
+    const band = (y, x1, x2, color) => {
+      ctx.strokeStyle = "rgba(46,28,10,0.55)";
+      ctx.lineWidth = 20;
+      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+    };
+    ctx.save();
+    ctx.globalAlpha = popA;
+    // Sky bands: open sky, clear of the HUD (y < 106), the mission
+    // banner (196-242), the zone banner (268-312) and the bark
+    // bubble (~350-390) — and the banners/HUD are drawn after this
+    // anyway, so they always win any overlap.
+    band(150, -40, 960, "#ffd23e");
+    band(205, -40, 840, "#ffffff");
+    band(255, -40, 920, "#ffd23e");
+    band(335, -40, 880, "#ffffff");
+    // Body-height bands: trail behind the turkey at its own height,
+    // ending just past its beak — never ahead of it, never over the
+    // farmer or the haystack (both are drawn after this, on top).
+    band(505, -40, sx + 20, "#ffd23e");
+    band(560, -40, sx + 20, "#ffffff");
+    ctx.restore();
+  }
+
   function drawWorld(ctx, world, camX, turkey, farmer, time) {
     drawSky(ctx, camX);
     drawClouds(ctx, world, camX);
     drawBackground(ctx, world, camX);
     drawGround(ctx, world, camX);
     zoneTint(ctx, world, camX);
+    drawDashStreaks(ctx, turkey, camX);
     drawKitchenDoor(ctx, world, camX);
     for (const h of world.haystacks) drawHaystack(ctx, h, camX);
     for (const f of world.fences) drawFence(ctx, f, camX);
