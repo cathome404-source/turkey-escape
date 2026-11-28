@@ -817,7 +817,10 @@ TE.render = (function () {
         ctx.font = "bold 19px sans-serif";
         const label = "[H] HIDE";
         const tw = ctx.measureText(label).width;
-        const away = (farmer.x >= hay.x ? 1 : -1) * 130;
+        // The tag sits on the turkey's side of the haystack, in the
+        // open gap — never on the farmer, whose hat and "!" sit on
+        // the other side.
+        const away = (turkey.x >= hay.x ? 1 : -1) * 130;
         const hx = Math.max(tw / 2 + 14, Math.min(hay.x - camX + away, TE.config.W - tw / 2 - 14));
         const hy = TE.config.GROUND_Y - 150;
         ctx.fillStyle = "rgba(46,28,10,0.85)";

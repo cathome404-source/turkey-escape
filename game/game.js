@@ -474,6 +474,16 @@ TE.game = (function () {
       // 0.33 s, so the shot must land right after this call.
       toDashChase: () => {
         window.__turkeyGame.toChase();
+        // Shift the pair 80 px closer to the haystack: the turkey
+        // dashes at 640 px/s, so by the time a screenshot lands
+        // (~0.15 s after this call) it has covered ~100 px — at the
+        // v4 pose (hay + 200) it would be out of the "[H] HIDE"
+        // prompt's 260 px range and the tag would vanish from the
+        // shot. At hay + 120 it is still in range, still mid-dash,
+        // and the farmer stays one body length behind.
+        g.turkey.x -= 80;
+        g.farmer.x -= 80;
+        g.camX -= 80;
         g.turkey.dashT = TE.config.DASH_DURATION_S;
         g.turkey.dashMeter = 0.45;
       },
