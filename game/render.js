@@ -501,20 +501,35 @@ TE.render = (function () {
     const airborne = !t.grounded;
     ctx.save();
     ctx.translate(sx, feetY);
-    // Dash burst (v4): speed lines trailing behind the turkey while
-    // it dashes, so the burst reads in a still screenshot.
+    // Dash burst (v5): speed lines trailing behind the turkey while
+    // it dashes, big and bright enough to read at a glance in a
+    // 1280x720 still and shrunk to 256x144. Each line is a dark
+    // under-stroke (reads against the bright sky) with a bright gold
+    // or white core (reads against the dark ground), 8 lines over a
+    // wide vertical band, 3-4x longer than v4.
     if (t.dashT > 0) {
-      ctx.strokeStyle = "rgba(255,210,62,0.9)";
-      ctx.lineWidth = 4;
-      const lines = [[-52, -30, -96], [-58, -52, -112], [-50, -74, -92], [-60, -14, -104]];
-      for (const [x1, y, x2] of lines) {
+      const lines = [
+        [-58, -118, -238, "#ffd23e"], [-66, -96, -262, "#ffffff"],
+        [-60, -74, -228, "#ffd23e"], [-70, -52, -252, "#ffffff"],
+        [-58, -30, -232, "#ffd23e"], [-68, -10, -258, "#ffffff"],
+        [-56, 6, -214, "#ffd23e"], [-64, -84, -244, "#ffffff"],
+      ];
+      for (const [x1, y, x2, color] of lines) {
+        ctx.strokeStyle = "rgba(46,28,10,0.55)";
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 6;
         ctx.beginPath();
         ctx.moveTo(x1, y);
         ctx.lineTo(x2, y);
         ctx.stroke();
       }
-      ctx.fillStyle = "rgba(255,210,62,0.25)";
-      ellipse(ctx, -10, -46, 52, 44);
+      ctx.fillStyle = "rgba(255,210,62,0.35)";
+      ellipse(ctx, -10, -46, 72, 62);
     }
     // Hidden in the hay: duck down so the haystack covers the turkey.
     if (t.hidden) ctx.translate(0, 18);
