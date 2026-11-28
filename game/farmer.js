@@ -1,7 +1,11 @@
-// farmer.js — session 1 farmer: a simple trailer who walks behind the
-// turkey, speeds up when the gap grows, and grabs the turkey when he
-// gets close. (Session 2 gives him patrol / chase / search states and
-// the cornering speed-up near the kitchen door.)
+// farmer.js — session 2 farmer AI: three real states.
+// patrol — he cannot see the turkey, so he ambles along and hurries
+//   a little if it pulls far ahead;
+// chase — the turkey is in his line of sight, so he sprints, and
+//   speeds up even more near the kitchen door (cornering);
+// search — he lost the turkey, so he hurries to the last place he
+//   saw it, scans around for a while, then goes back to patrolling.
+// Hiding in a haystack breaks his line of sight and sends him to search.
 var TE = window.TE || (window.TE = {});
 
 TE.newFarmer = function (turkeyX) {
@@ -10,25 +14,76 @@ TE.newFarmer = function (turkeyX) {
     y: TE.config.GROUND_Y,
     w: TE.config.FARMER_W,
     h: TE.config.FARMER_H,
-    chasing: false,   // close enough that the "!" warning shows
+    state: "patrol",    // patrol | chase | search
+    chasing: false,     // close enough that the "!" warning shows
+    lastSeenX: turkeyX, // where he last saw the turkey
+    searchTimer: 0,     // seconds left scanning the last-seen spot
+    justStartedChase: false, // set for one frame when a chase begins
+    chaseFlash: 0,      // seconds the "!" pulses after a chase starts
     walkPhase: 0,
   };
 };
 
-TE.farmerUpdate = function (f, dt, turkey) {
+TE.farmerUpdate = function (f, dt, turkey, world) {
   const cfg = TE.config;
   const gap = turkey.x - f.x;
-  f.chasing = gap < cfg.CHASE_DIST;
-  // He walks at base speed, but hurries when he is falling behind.
-  const speed = gap > 420 ? cfg.FARMER_CATCHUP_SPEED : cfg.FARMER_BASE_SPEED;
+  // Line of sight: close, ahead of him, and not hidden in the hay.
+  const canSee = !turkey.hidden && gap > 0 && gap < cfg.FARMER_SIGHT_DIST;
+  if (canSee) f.lastSeenX = turkey.x;
+
+  if (f.state === "patrol") {
+    if (canSee) {
+      f.state = "chase";
+      f.justStartedChase = true;
+      f.chaseFlash = 0.9;
+    }
+  } else if (f.state === "chase") {
+    if (!canSee) {
+      f.state = "search";
+      f.searchTimer = cfg.SEARCH_S;
+    }
+  } else if (f.state === "search") {
+    if (canSee) {
+      f.state = "chase";
+      f.justStartedChase = true;
+      f.chaseFlash = 0.9;
+    }
+  }
+
+  let speed = 0;
+  if (f.state === "patrol") {
+    // Amble; hurry a little if the turkey pulls far ahead.
+    speed = gap > 500 ? cfg.FARMER_SEARCH_SPEED : cfg.FARMER_PATROL_SPEED;
+  } else if (f.state === "chase") {
+    speed = cfg.FARMER_CHASE_SPEED;
+    // Cornering: near the kitchen door he smells dinner and sprints.
+    if (world) {
+      const doorDist = world.farmEndX - turkey.x;
+      if (doorDist > 0 && doorDist < cfg.CORNER_DIST) speed = cfg.FARMER_CORNER_SPEED;
+    }
+  } else {
+    // Search: hurry to the last-seen spot, then stand and scan.
+    const dx = f.lastSeenX - f.x;
+    if (Math.abs(dx) > 30) {
+      speed = cfg.FARMER_SEARCH_SPEED * Math.sign(dx);
+    } else {
+      f.searchTimer -= dt;
+      if (f.searchTimer <= 0) f.state = "patrol";
+    }
+  }
+
+  f.chasing = f.state === "chase";
   f.x += speed * dt;
-  f.walkPhase += dt * speed * 0.04;
+  f.walkPhase += dt * Math.abs(speed) * 0.04;
+  if (f.chaseFlash > 0) f.chaseFlash -= dt;
   // He never overtakes the turkey — he grabs instead.
   if (f.x > turkey.x - cfg.CATCH_DIST) f.x = turkey.x - cfg.CATCH_DIST;
   return gap;
 };
 
-// True when the farmer is close enough to grab the turkey.
+// True when the farmer is close enough to grab the turkey — never
+// while the turkey is hidden in a haystack.
 TE.farmerCatches = function (f, turkey) {
-  return turkey.x - f.x <= TE.config.CATCH_DIST + 6 && turkey.invuln <= 0;
+  return !turkey.hidden &&
+    turkey.x - f.x <= TE.config.CATCH_DIST + 6 && turkey.invuln <= 0;
 };

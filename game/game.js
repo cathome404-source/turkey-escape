@@ -20,6 +20,8 @@ TE.game = (function () {
       slowmo: 0,            // seconds of slow motion left
       slowmoUsed: false,    // one slow moment per close approach
       finalScore: 0,
+      deathCause: null,     // null | "caught" | "oven"
+      sizzleAcc: 0,         // timer for the oven sizzle repeat
       lastTime: 0,
       stepAcc: 0,
       redFlash: 0,          // seconds of red vignette left after a hit
@@ -36,6 +38,8 @@ TE.game = (function () {
     g.slowmo = 0;
     g.slowmoUsed = false;
     g.finalScore = 0;
+    g.deathCause = null;
+    g.sizzleAcc = 0;
     g.redFlash = 0;
   }
 
@@ -46,9 +50,11 @@ TE.game = (function () {
     TE.audio.gobble();
   }
 
-  function endRun(g, won) {
+  function endRun(g, won, cause) {
+    if (g.state !== "playing") return;
     g.state = won ? "escaped" : "caught";
     g.finalScore = TE.turkeyScore(g.turkey);
+    g.deathCause = won ? null : (cause || "caught");
     if (won) TE.audio.jingle();
     else TE.audio.caughtSting();
   }
@@ -67,8 +73,30 @@ TE.game = (function () {
 
     if (input.wasPressed("mute")) TE.audio.toggleMute();
 
-    TE.turkeyUpdate(t, dt, input, g.world);
-    TE.farmerUpdate(g.farmer, dt, t);
+    TE.turkeyUpdate(t, dt, input, g.world, g.farmer);
+    TE.farmerUpdate(g.farmer, dt, t, g.world);
+
+    // The farmer just started a chase: spotted sting + warning icon.
+    if (g.farmer.justStartedChase) {
+      g.farmer.justStartedChase = false;
+      g.redFlash = Math.max(g.redFlash, 0.25);
+      TE.audio.alarm();
+    }
+
+    // Sizzle while close to a hot oven.
+    let nearOven = false;
+    for (const o of g.world.ovens) {
+      if (Math.abs(o.x - t.x) < cfg.SIZZLE_DIST) nearOven = true;
+    }
+    if (nearOven) {
+      g.sizzleAcc += dt;
+      if (g.sizzleAcc > 0.45) {
+        g.sizzleAcc = 0;
+        TE.audio.sizzle();
+      }
+    } else {
+      g.sizzleAcc = 0;
+    }
 
     // Footsteps while running on the ground.
     if (t.grounded) {
@@ -87,7 +115,13 @@ TE.game = (function () {
     const got = TE.hazards.checkCorn(t, g.world);
     if (got > 0) TE.audio.pickup();
 
-    // Oven and knives cost a life (only while not invulnerable).
+    // The oven mouth is instant death — no life lost, the run ends.
+    // It ignores invulnerability: falling in is falling in.
+    if (TE.hazards.checkOvenMouth(t, g.world)) {
+      endRun(g, false, "oven");
+      return;
+    }
+    // Oven sides and knives cost a life (only while not invulnerable).
     if (t.invuln <= 0) {
       if (TE.hazards.checkOvens(t, g.world)) hitTurkey(g);
       else if (TE.hazards.checkKnives(t, g.world, g.time)) hitTurkey(g);
@@ -98,16 +132,8 @@ TE.game = (function () {
       hitTurkey(g);
     }
 
-    // Spotted: the farmer just closed into chase range — alarm + flash.
-    const gap = t.x - g.farmer.x;
-    if (gap < cfg.CHASE_DIST && !g._alarmed) {
-      g._alarmed = true;
-      TE.audio.alarm();
-    } else if (gap >= cfg.CHASE_DIST + 60) {
-      g._alarmed = false;
-    }
-
     // Almost caught: a short slow moment when he is very close.
+    const gap = t.x - g.farmer.x;
     if (gap < 140 && !g.slowmoUsed && g.slowmo <= 0) {
       g.slowmo = 0.6;
       g.slowmoUsed = true;
@@ -116,7 +142,7 @@ TE.game = (function () {
     }
 
     // Reached the forest gate: escaped.
-    if (t.x >= g.world.gateX) endRun(g, true);
+    if (g.state === "playing" && t.x >= g.world.gateX) endRun(g, true);
 
     // Camera follows the turkey, a quarter of the screen from the left.
     const target = Math.max(0, t.x - 320);
@@ -211,6 +237,19 @@ TE.game = (function () {
       score: () => TE.turkeyScore(g.turkey),
       turkeyX: () => g.turkey.x,
       lives: () => g.turkey.lives,
+      farmerState: () => g.farmer.state,
+      farmerGap: () => g.turkey.x - g.farmer.x,
+      hidden: () => g.turkey.hidden,
+      deathCause: () => g.deathCause,
+      nearHay: () => !!TE.nearHaystack(g.turkey, g.world),
+      toHaystack: () => {
+        if (g.state !== "playing") startRun(g);
+        const h = g.world.haystacks[0];
+        g.turkey.x = h.x;
+        g.farmer.x = g.turkey.x - 350;
+        g.farmer.state = "patrol";
+        g.camX = g.turkey.x - 320;
+      },
     };
     return g;
   }

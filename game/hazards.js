@@ -35,9 +35,41 @@ TE.hazards = {
     return null;
   },
 
-  // Ovens: touching the glowing box costs a life. The turkey is shoved
-  // back so it cannot be hit twice by the same oven.
+  // The top surface of an oven the turkey is over, or null. Used for
+  // landing on (and standing on) oven tops.
+  ovenTopAt(turkey, world) {
+    for (const o of world.ovens) {
+      if (overlap(turkey.x, turkey.w * 0.7, o.x, o.w)) {
+        return TE.config.GROUND_Y - o.h;
+      }
+    }
+    return null;
+  },
+
+  // The oven mouth: the glowing opening across the oven's front face.
+  // Touching it while low — walking into it, or falling into it — is
+  // instant death ("you are dinner"). Jumping clean over it is safe.
+  checkOvenMouth(turkey, world) {
+    for (const o of world.ovens) {
+      const top = TE.config.GROUND_Y - o.h;
+      const mouthBottom = top + 136;
+      if (
+        overlap(turkey.x, turkey.w * 0.7, o.x, o.w) &&
+        turkey.y > mouthBottom &&
+        turkey.y - turkey.h < mouthBottom
+      ) {
+        return o;
+      }
+    }
+    return null;
+  },
+
+  // Ovens: walking into the solid side of an oven costs a life. The
+  // turkey is shoved back so it cannot be hit twice by the same oven.
+  // Only while grounded — a turkey jumping over the oven never
+  // triggers this, and the mouth check above runs first.
   checkOvens(turkey, world) {
+    if (!turkey.grounded) return null;
     for (const o of world.ovens) {
       const top = TE.config.GROUND_Y - o.h;
       if (

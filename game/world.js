@@ -79,6 +79,20 @@ TE.buildWorld = function (seed) {
   return world;
 };
 
+// The haystack nearest the turkey within range, or null.
+TE.nearHaystack = function (turkey, world, range) {
+  let best = null;
+  let bestD = range === undefined ? TE.config.HIDE_RANGE : range;
+  for (const h of world.haystacks) {
+    const d = Math.abs(h.x - turkey.x);
+    if (d < bestD) {
+      bestD = d;
+      best = h;
+    }
+  }
+  return best;
+};
+
 // Which zone is a world x in: 'farm', 'kitchen' or 'forest'?
 TE.zoneAt = function (world, x) {
   if (x < world.farmEndX) return "farm";

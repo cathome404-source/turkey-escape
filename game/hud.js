@@ -62,15 +62,41 @@ TE.hud = (function () {
       ctx.fillRect(14, 64, mw + 16, 28);
       ctx.fillStyle = "#fde6a8";
       ctx.fillText(muteText, 22, 84);
-      // "Almost caught" warning when the farmer is right behind.
+      // "Almost caught" warning when the farmer is right behind —
+      // not while hidden in the hay, where he cannot see the turkey.
       const gap = t.x - game.farmer.x;
-      if (gap < 150) {
+      if (gap < 150 && !t.hidden) {
         ctx.fillStyle = "#d92b2b";
         ctx.font = "bold 30px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("HE IS RIGHT BEHIND YOU!", cfg.W / 2, 110);
         ctx.textAlign = "left";
       }
+      // Hiding prompts: a haystack is near, the turkey is hidden,
+      // or hiding was just refused at close range. On a dark pill so
+      // the pale text reads against the bright sky.
+      const nearHay = TE.nearHaystack(t, game.world);
+      ctx.font = "bold 22px sans-serif";
+      ctx.textAlign = "center";
+      let hideText = null;
+      let hideColor = "#fde6a8";
+      if (t.hidden) {
+        hideText = "HIDDEN IN THE HAY — press H or move to slip out";
+        hideColor = "#ffd23e";
+      } else if (t.hideBlocked > 0) {
+        hideText = "TOO CLOSE TO HIDE!";
+        hideColor = "#ff6b5e";
+      } else if (nearHay && game.farmer.state !== "chase") {
+        hideText = "Press H to hide in the hay!";
+      }
+      if (hideText) {
+        const tw = ctx.measureText(hideText).width;
+        ctx.fillStyle = "rgba(46,28,10,0.72)";
+        ctx.fillRect((cfg.W - tw) / 2 - 12, 126, tw + 24, 32);
+        ctx.fillStyle = hideColor;
+        ctx.fillText(hideText, cfg.W / 2, 150);
+      }
+      ctx.textAlign = "left";
     },
 
     drawTitle(ctx, mouse) {
@@ -110,7 +136,9 @@ TE.hud = (function () {
       ctx.font = "bold 30px sans-serif";
       ctx.fillText(
         won ? "You made it to the forest. No Thanksgiving dinner today!"
-            : "You are dinner. The farmer is already sharpening his knife.",
+            : game.deathCause === "oven"
+              ? "You fell into the oven. Crispy, golden — you are dinner."
+              : "You are dinner. The farmer is already sharpening his knife.",
         cfg.W / 2, 250
       );
       ctx.font = "bold 34px sans-serif";

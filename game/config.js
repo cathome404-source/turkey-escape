@@ -23,20 +23,30 @@ TE.config = {
   RUN_SPEED: 265,       // px/s, the steady waddle
   SPRINT_SPEED: 385,    // px/s, holding Right / D
   SLOW_SPEED: 120,      // px/s, holding Left / A
-  JUMP_VY: -860,        // px/s upward
+  JUMP_VY: -1000,       // px/s upward — high enough to land on an oven top
   GRAVITY: 2500,        // px/s^2
   MAX_LIVES: 3,
 
-  // Farmer (session 1: a simple trailer who speeds up when you stall).
+  // Farmer AI (session 2): patrol / chase / search + cornering.
   FARMER_W: 76,
   FARMER_H: 118,
   FARMER_BASE_SPEED: 245,
   FARMER_CATCHUP_SPEED: 345,
-  FARMER_START_GAP: 280, // px behind the turkey at the start
-  CATCH_DIST: 62,        // px: closer than this and he grabs you
-  CHASE_DIST: 230,       // px: closer than this and he is "chasing"
-  HIT_BURST: 340,        // px the farmer is shoved back after a grab
-  INVULN_S: 2.0,         // seconds of flashing safety after a hit
+  FARMER_PATROL_SPEED: 190,   // ambling while he cannot see the turkey
+  FARMER_CHASE_SPEED: 335,    // sprinting once he has eyes on the turkey
+  FARMER_SEARCH_SPEED: 300,   // hurrying to the last place he saw it
+  FARMER_CORNER_SPEED: 400,   // sprint near the kitchen door — he smells dinner
+  FARMER_SIGHT_DIST: 430,     // px: closer than this and he spots the turkey
+  CORNER_DIST: 1400,          // px before the kitchen door where he speeds up
+  SEARCH_S: 2.6,              // seconds he scans the last-seen spot
+  FARMER_START_GAP: 280,     // px behind the turkey at the start
+  CATCH_DIST: 62,             // px: closer than this and he grabs you
+  CHASE_DIST: 230,            // px: closer than this and he is "chasing"
+  HIT_BURST: 340,             // px the farmer is shoved back after a grab
+  INVULN_S: 2.0,              // seconds of flashing safety after a hit
+  HIDE_RANGE: 110,            // px from a haystack where H hides the turkey
+  HIDE_BLOCK_DIST: 200,       // px: closer than this in a chase, hiding is refused
+  SIZZLE_DIST: 420,           // px from an oven where the sizzle is heard
 
   // Hazards.
   FENCE_H: 92,
@@ -70,6 +80,8 @@ TE.config = {
     turkeyBody: "#7a4a21",
     turkeyDark: "#5d3617",
     turkeyTail: "#8a5a2b",
+    turkeyTailTip: "#d99a26",  // warm gold feather tips (not green — no leaves)
+    turkeyTailEye: "#4a2f14",
     wattle: "#d92b2b",
     farmerHat: "#6b4a1f",
     farmerShirt: "#c94f3d",

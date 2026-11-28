@@ -76,10 +76,26 @@ TE.audio = (function () {
       stepTimer += 1;
       noiseBurst(0.05, 0.05, 700);
     },
-    // Short alarm sting when the farmer spots the turkey.
+    // Spotted sting, polished: a rising three-note alarm over a low
+    // thud — the farmer has seen you and the chase is on.
     alarm() {
-      tone(880, 0.12, "sawtooth", 0.12, 660);
-      setTimeout(() => tone(880, 0.12, "sawtooth", 0.12, 660), 140);
+      tone(659, 0.1, "sawtooth", 0.14, 659);
+      setTimeout(() => tone(880, 0.12, "sawtooth", 0.14, 880), 110);
+      setTimeout(() => tone(1175, 0.2, "sawtooth", 0.14, 880), 230);
+      setTimeout(() => tone(140, 0.18, "sine", 0.2, 70), 230);
+    },
+    // Sizzle near the oven: bright crackling fat, short so the game
+    // can repeat it while the turkey is close to the heat.
+    sizzle() {
+      noiseBurst(0.22, 0.05, 5200);
+    },
+    // Short refused buzz — hiding blocked while the farmer is on you.
+    deny() {
+      tone(180, 0.12, "square", 0.12, 140);
+    },
+    // Soft rustle of hay when the turkey ducks into a haystack.
+    rustle() {
+      noiseBurst(0.25, 0.12, 900);
     },
     // Dull thud when the turkey is hit.
     thud() {

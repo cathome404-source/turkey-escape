@@ -290,6 +290,8 @@ TE.render = (function () {
     const airborne = !t.grounded;
     ctx.save();
     ctx.translate(sx, feetY);
+    // Hidden in the hay: duck down so the haystack covers the turkey.
+    if (t.hidden) ctx.translate(0, 18);
     // Legs.
     ctx.strokeStyle = "#e8a13c";
     ctx.lineWidth = 5;
@@ -299,7 +301,8 @@ TE.render = (function () {
     ctx.moveTo(8, -26);
     ctx.lineTo(8 + (airborne ? -6 : -legSwing), 0);
     ctx.stroke();
-    // Fanned tail behind.
+    // Fanned tail behind: brown feathers with warm gold tips and a
+    // dark eye-spot on each — feather markings, not leaves.
     ctx.fillStyle = C.turkeyTail;
     for (let i = -2; i <= 2; i++) {
       ctx.save();
@@ -309,12 +312,21 @@ TE.render = (function () {
       ctx.fill();
       ctx.restore();
     }
-    ctx.fillStyle = "#3d5c22";
+    ctx.fillStyle = C.turkeyTailTip;
     for (let i = -2; i <= 2; i++) {
       ctx.save();
       ctx.rotate(i * 0.38);
       ctx.beginPath();
-      ctx.ellipse(-30, -88, 7, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(-30, -90, 8, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = C.turkeyTailEye;
+    for (let i = -2; i <= 2; i++) {
+      ctx.save();
+      ctx.rotate(i * 0.38);
+      ctx.beginPath();
+      ctx.ellipse(-30, -92, 3.5, 5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -392,9 +404,16 @@ TE.render = (function () {
     ctx.fillStyle = "#1a1a1a";
     ellipse(ctx, 8, -120, 3, 3);
     ctx.restore();
-    // Warning icon when he starts chasing.
+    // Warning icon when he starts chasing: a pulsing red "!".
     if (f.chasing) {
       const bob = Math.sin(time * 6) * 4;
+      if (f.chaseFlash > 0) {
+        ctx.strokeStyle = `rgba(217,43,43,${f.chaseFlash})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(sx, feetY - 168 + bob, 26 + Math.sin(time * 10) * 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = "#d92b2b";
       ctx.beginPath();
       ctx.arc(sx, feetY - 168 + bob, 20, 0, Math.PI * 2);
@@ -404,7 +423,94 @@ TE.render = (function () {
       ctx.textAlign = "center";
       ctx.fillText("!", sx, feetY - 158 + bob);
       ctx.textAlign = "left";
+    } else if (f.state === "search") {
+      // Searching: a puzzled amber "?" — he lost the trail.
+      const bob = Math.sin(time * 4) * 3;
+      ctx.fillStyle = "#e8a91c";
+      ctx.beginPath();
+      ctx.arc(sx, feetY - 168 + bob, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2e1c0a";
+      ctx.font = "bold 26px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("?", sx, feetY - 159 + bob);
+      ctx.textAlign = "left";
     }
+  }
+
+  // Zone transitions: the kitchen glows warm under a wooden beam with
+  // hanging pots; the forest darkens under a tree canopy. The tint
+  // ramps in over 500 px either side of each boundary so the change
+  // reads as walking through a doorway, not a cut.
+  function zoneTint(ctx, world, camX) {
+    const cfg = TE.config;
+    const cx = camX + cfg.W / 2;
+    const k0 = world.farmEndX;
+    const k1 = world.kitchenEndX;
+    const ramp = (a, b) => Math.max(0, Math.min(1, (cx - a) / (b - a)));
+    let kitchenA = 0;
+    let forestA = 0;
+    if (cx >= k0 && cx < k1) kitchenA = 1;
+    if (cx >= k0 - 500 && cx < k0) kitchenA = ramp(k0 - 500, k0) * 0.6;
+    if (cx >= k1 - 500 && cx < k1) kitchenA = 1 - ramp(k1 - 500, k1);
+    if (cx >= k1) forestA = 1;
+    else if (cx >= k1 - 500) forestA = ramp(k1 - 500, k1);
+    if (kitchenA > 0) {
+      const g = ctx.createLinearGradient(0, 0, 0, cfg.H);
+      g.addColorStop(0, `rgba(255,120,30,${0.16 * kitchenA})`);
+      g.addColorStop(0.5, `rgba(255,120,30,${0.05 * kitchenA})`);
+      g.addColorStop(1, `rgba(255,120,30,${0.10 * kitchenA})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, cfg.W, cfg.H);
+      // Ceiling beam with hanging pots.
+      ctx.fillStyle = `rgba(93,58,26,${0.9 * kitchenA})`;
+      ctx.fillRect(0, 0, cfg.W, 26);
+      ctx.fillStyle = `rgba(61,61,61,${0.85 * kitchenA})`;
+      for (let x = 120; x < cfg.W; x += 260) {
+        ctx.beginPath();
+        ctx.arc(x, 62, 26, 0, Math.PI);
+        ctx.fill();
+        ctx.fillRect(x - 3, 26, 6, 38);
+      }
+    }
+    if (forestA > 0) {
+      // Tree canopy across the top, scalloped edge, fireflies below it.
+      ctx.fillStyle = `rgba(38,74,26,${0.85 * forestA})`;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(cfg.W, 0);
+      ctx.lineTo(cfg.W, 70);
+      for (let x = cfg.W; x >= 0; x -= 60) {
+        ctx.quadraticCurveTo(x - 30, 118, x - 60, 70);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,223,107,${0.8 * forestA})`;
+      for (let i = 0; i < 8; i++) {
+        const fx = (i * 173 + 60) % cfg.W;
+        const fy = 150 + ((i * 97) % 90) + Math.sin(world.seed + i * 3) * 8;
+        ellipse(ctx, fx, fy, 3, 3);
+      }
+      ctx.fillStyle = `rgba(20,60,20,${0.10 * forestA})`;
+      ctx.fillRect(0, 0, cfg.W, cfg.H);
+    }
+  }
+
+  // The kitchen door: a wooden frame the turkey runs through at the
+  // farmyard's end — the spot where the farmer starts cornering.
+  function drawKitchenDoor(ctx, world, camX) {
+    const sx = world.farmEndX - camX;
+    if (sx < -80 || sx > TE.config.W + 80) return;
+    const gy = TE.config.GROUND_Y;
+    ctx.fillStyle = "#5d3a1a";
+    ctx.fillRect(sx - 8, gy - 300, 16, 300);
+    ctx.fillRect(sx + 200 - 8, gy - 300, 16, 300);
+    ctx.fillRect(sx - 8, gy - 312, 216, 18);
+    ctx.fillStyle = "#fde6a8";
+    ctx.font = "bold 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("KITCHEN", sx + 100, gy - 322);
+    ctx.textAlign = "left";
   }
 
   function drawWorld(ctx, world, camX, turkey, farmer, time) {
@@ -412,6 +518,8 @@ TE.render = (function () {
     drawClouds(ctx, world, camX);
     drawBackground(ctx, world, camX);
     drawGround(ctx, world, camX);
+    zoneTint(ctx, world, camX);
+    drawKitchenDoor(ctx, world, camX);
     for (const h of world.haystacks) drawHaystack(ctx, h, camX);
     for (const f of world.fences) drawFence(ctx, f, camX);
     for (const p of world.puddles) drawPuddle(ctx, p, camX);
@@ -421,6 +529,12 @@ TE.render = (function () {
     drawGate(ctx, world, camX);
     drawFarmer(ctx, farmer, camX, time);
     drawTurkey(ctx, turkey, camX, time);
+    // Hidden: the haystack is drawn over the ducked turkey so it
+    // really looks buried in the hay.
+    if (turkey.hidden) {
+      const hay = TE.nearHaystack(turkey, world, 200);
+      if (hay) drawHaystack(ctx, hay, camX);
+    }
   }
 
   return { drawWorld, drawTurkey, drawFarmer };
