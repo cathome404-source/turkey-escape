@@ -469,6 +469,17 @@ TE.game = (function () {
         g.farmer.barkT = TE.config.BARK_S;
         g.camX = g.turkey.x - 320;
       },
+      // v4: the same chase pose, but mid-dash — meter partially
+      // drained and the burst effect on the turkey. The burst lasts
+      // 0.33 s, so the shot must land right after this call.
+      toDashChase: () => {
+        window.__turkeyGame.toChase();
+        g.turkey.dashT = TE.config.DASH_DURATION_S;
+        g.turkey.dashMeter = 0.45;
+      },
+      dashMeter: () => g.turkey.dashMeter,
+      dashing: () => g.turkey.dashT > 0,
+      dashTimeLeft: () => Math.max(0, g.turkey.dashT),
       win: () => { if (g.state === "playing") endRun(g, true); },
       lose: () => { if (g.state === "playing") endRun(g, false); },
       state: () => g.state,

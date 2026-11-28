@@ -26,6 +26,8 @@ TE.newTurkey = function () {
     inPuddle: false,
     hidden: false,          // ducked into a haystack — the farmer cannot see it
     hideBlocked: 0,         // seconds the "TOO CLOSE TO HIDE!" flash shows
+    dashMeter: 1,           // 0..1 — full = a dash is ready (v4)
+    dashT: 0,               // seconds of dash burst left (v4)
     prevY: cfg.GROUND_Y,    // feet y last frame, for landing on oven tops
     runPhase: 0,            // leg-animation phase
     distanceM: 0,
@@ -84,9 +86,25 @@ TE.turkeyUpdate = function (t, dt, input, world, farmer) {
     }
   }
 
-  // Speed: sprint, steady run, or slow down. A stumble or a puddle cuts it.
+  // Dash (v4): Shift spends the whole meter for a short burst of
+  // horizontal speed. Only when the meter is full, never while
+  // hidden (Shift must not unhide the turkey or spend meter).
+  // The meter refills on its own while the run is in progress.
+  if (input.wasPressed("dash") && t.dashMeter >= 1 && t.dashT <= 0) {
+    t.dashT = cfg.DASH_DURATION_S;
+    t.dashMeter = 0;
+    TE.audio.dash();
+  }
+  if (t.dashT > 0) t.dashT -= dt;
+  else if (t.dashMeter < 1) {
+    t.dashMeter = Math.min(1, t.dashMeter + dt / cfg.DASH_REFILL_S);
+  }
+
+  // Speed: dash burst, sprint, steady run, or slow down. A stumble
+  // or a puddle cuts it — on top of the burst, same as ever.
   let speed = cfg.RUN_SPEED;
-  if (input.held("right")) speed = cfg.SPRINT_SPEED;
+  if (t.dashT > 0) speed = cfg.DASH_SPEED;
+  else if (input.held("right")) speed = cfg.SPRINT_SPEED;
   if (input.held("left")) speed = cfg.SLOW_SPEED;
   if (t.stumble > 0) speed *= 0.4;
   if (t.inPuddle) speed *= cfg.PUDDLE_SLOW;

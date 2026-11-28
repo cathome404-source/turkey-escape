@@ -40,6 +40,9 @@ TE.config = {
   RUN_SPEED: 265,       // px/s, the steady waddle
   SPRINT_SPEED: 385,    // px/s, holding Right / D
   SLOW_SPEED: 120,      // px/s, holding Left / A
+  DASH_SPEED: 640,      // px/s during a dash — clearly faster than sprint
+  DASH_DURATION_S: 0.33, // seconds a dash burst lasts
+  DASH_REFILL_S: 3.5,   // seconds for the meter to refill from empty
   JUMP_VY: -1000,       // px/s upward — high enough to land on an oven top
   GRAVITY: 2500,        // px/s^2
   MAX_LIVES: 3,

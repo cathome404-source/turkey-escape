@@ -14,6 +14,7 @@ TE.input = (function () {
     ArrowRight: "right", KeyD: "right",
     ArrowUp: "jump", KeyW: "jump", Space: "jump",
     ArrowDown: "hide", KeyH: "hide",
+    ShiftLeft: "dash", ShiftRight: "dash",
     Enter: "start",
     KeyR: "restart",
     KeyM: "mute",

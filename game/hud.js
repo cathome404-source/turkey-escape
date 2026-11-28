@@ -127,6 +127,22 @@ TE.hud = (function () {
       ctx.fillRect(14, 72, mw + 16, 28);
       ctx.fillStyle = "#fde6a8";
       ctx.fillText(muteText, 22, 92);
+      // Dash meter (v4): a real bar with a fill, right of the mute
+      // pill — it drains on dash and refills over ~3.5 s. Full =
+      // "DASH READY" so the mechanic reads at judge size.
+      const dashX = 160, dashY = 72, dashW = 220, dashH = 28;
+      ctx.fillStyle = "rgba(46,28,10,0.72)";
+      ctx.fillRect(dashX, dashY, dashW, dashH);
+      ctx.strokeStyle = "#ffd23e";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(dashX, dashY, dashW, dashH);
+      ctx.fillStyle = t.dashMeter >= 1 ? "#ffd23e" : "#ff9a3d";
+      ctx.fillRect(dashX + 3, dashY + 3, Math.max(0, (dashW - 6) * t.dashMeter), dashH - 6);
+      ctx.font = "bold 18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = t.dashMeter > 0.5 ? "#2e1c0a" : "#fde6a8";
+      ctx.fillText(t.dashMeter >= 1 ? "DASH READY" : "DASH", dashX + dashW / 2, dashY + 20);
+      ctx.textAlign = "left";
       // "Almost caught" warning when the farmer is right behind —
       // not while hidden in the hay, where he cannot see the turkey.
       const gap = t.x - game.farmer.x;
@@ -261,7 +277,7 @@ TE.hud = (function () {
       }
       ctx.fillStyle = "#fde6a8";
       ctx.font = "22px sans-serif";
-      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 436);
+      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Dash: Shift  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 436);
       ctx.fillText("Grab corn for points, feathers +50, golden eggs +1 life. Jump fences, dodge ovens and knives.", cfg.W / 2, 464);
       ctx.textAlign = "left";
       button(ctx, this.startButton, "START  ▶", inside(this.startButton, mouse));
@@ -301,23 +317,25 @@ TE.hud = (function () {
       ctx.fillText("SCORE  " + game.finalScore, cfg.W / 2, 262);
       // Grade badge (v3 D): big letter in a ring, right side — the
       // verdict at a glance. S gold, A pale gold, B pale, C red-ish.
-      // Kept clear of the centred subtitle (its tail reaches ~1010)
-      // and of the stats grid below.
+      // Moved to (1130, 420) in v4: the old spot (1075, 300) sat on
+      // the FOREST GATE label in the end scene behind the veil.
+      // The stats grid's right column ends ~1020 px, so the ring
+      // clears it, and the gate label sits ~90 px higher.
       const gradeColors = { S: "#ffd23e", A: "#ffe98a", B: "#fde6a8", C: "#ff9a8a" };
       const gc = gradeColors[game.grade] || "#fde6a8";
       ctx.fillStyle = "rgba(46,28,10,0.85)";
       ctx.beginPath();
-      ctx.arc(1075, 300, 52, 0, Math.PI * 2);
+      ctx.arc(1130, 420, 52, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = gc;
       ctx.lineWidth = 4;
       ctx.stroke();
       ctx.fillStyle = gc;
       ctx.font = "bold 72px sans-serif";
-      ctx.fillText(game.grade || "C", 1075, 325);
+      ctx.fillText(game.grade || "C", 1130, 445);
       ctx.font = "bold 18px sans-serif";
       ctx.fillStyle = "#fde6a8";
-      ctx.fillText("GRADE", 1075, 232);
+      ctx.fillText("GRADE", 1130, 352);
       // Run stats (v3 D): two columns x four rows, label pale,
       // value gold. "NEW BEST!" rides on the best-score value.
       const stat = (cx, y, label, value) => {

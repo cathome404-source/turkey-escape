@@ -102,6 +102,12 @@ TE.audio = (function () {
       noiseBurst(0.18, 0.3, 400);
       tone(90, 0.2, "sine", 0.25, 45);
     },
+    // Dash whoosh (v4): a quick rising sweep, over in a third of
+    // a second like the burst itself.
+    dash() {
+      noiseBurst(0.3, 0.16, 2400);
+      tone(300, 0.14, "sine", 0.1, 900);
+    },
     // Bright corn pickup blip.
     pickup() {
       tone(660, 0.07, "sine", 0.12, 990);

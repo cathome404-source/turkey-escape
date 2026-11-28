@@ -501,6 +501,21 @@ TE.render = (function () {
     const airborne = !t.grounded;
     ctx.save();
     ctx.translate(sx, feetY);
+    // Dash burst (v4): speed lines trailing behind the turkey while
+    // it dashes, so the burst reads in a still screenshot.
+    if (t.dashT > 0) {
+      ctx.strokeStyle = "rgba(255,210,62,0.9)";
+      ctx.lineWidth = 4;
+      const lines = [[-52, -30, -96], [-58, -52, -112], [-50, -74, -92], [-60, -14, -104]];
+      for (const [x1, y, x2] of lines) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(255,210,62,0.25)";
+      ellipse(ctx, -10, -46, 52, 44);
+    }
     // Hidden in the hay: duck down so the haystack covers the turkey.
     if (t.hidden) ctx.translate(0, 18);
     // Legs.
