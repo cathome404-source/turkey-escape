@@ -80,6 +80,9 @@ TE.farmerUpdate = function (f, dt, turkey, world) {
 
   f.chasing = f.state === "chase";
   f.x += speed * dt;
+  // During grace he never closes inside 200 px — he patrols at a
+  // distance while the player learns the controls.
+  if (f.graceT > 0 && f.x > turkey.x - 200) f.x = turkey.x - 200;
   f.walkPhase += dt * Math.abs(speed) * 0.04;
   if (f.chaseFlash > 0) f.chaseFlash -= dt;
   // He never overtakes the turkey — he grabs instead.
@@ -88,8 +91,9 @@ TE.farmerUpdate = function (f, dt, turkey, world) {
 };
 
 // True when the farmer is close enough to grab the turkey — never
-// while the turkey is hidden in a haystack.
+// while the turkey is hidden in a haystack, and never during the
+// opening grace period.
 TE.farmerCatches = function (f, turkey) {
-  return !turkey.hidden &&
+  return f.graceT <= 0 && !turkey.hidden &&
     turkey.x - f.x <= TE.config.CATCH_DIST + 6 && turkey.invuln <= 0;
 };

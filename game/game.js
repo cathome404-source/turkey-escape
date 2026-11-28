@@ -224,8 +224,12 @@ TE.game = (function () {
       start: () => startRun(g),
       toKitchen: () => {
         if (g.state !== "playing") startRun(g);
-        g.turkey.x = g.world.farmEndX + 420;
-        g.farmer.x = g.turkey.x - 200;
+        // Turkey well short of the first oven (mouth overlap starts
+        // ~107 px before its centre), farmer parked off-screen left
+        // so the shot is turkey + oven + knives, and the auto-run
+        // cannot reach the oven before the screenshot lands.
+        g.turkey.x = g.world.farmEndX + 250;
+        g.farmer.x = g.turkey.x - 600;
         g.camX = g.turkey.x - 320;
       },
       toChase: () => {

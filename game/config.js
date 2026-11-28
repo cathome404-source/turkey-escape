@@ -42,7 +42,7 @@ TE.config = {
   FARMER_START_GAP: 520,     // px behind the turkey at the start — grace room
   CATCH_DIST: 62,             // px: closer than this and he grabs you
   CHASE_DIST: 230,            // px: closer than this and he is "chasing"
-  GRACE_S: 12,                // seconds after the run starts before the
+  GRACE_S: 15,                // seconds after the run starts before the
                               // farmer can spot the turkey and chase
   HIT_BURST: 340,             // px the farmer is shoved back after a grab
   INVULN_S: 2.5,              // seconds of flashing safety after a hit
