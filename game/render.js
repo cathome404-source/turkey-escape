@@ -13,18 +13,43 @@ TE.render = (function () {
   }
 
   function drawSky(ctx, camX) {
+    // Clean golden hour: light clear blue at the top, warm amber in
+    // the middle, pale cream-gold at the horizon.
     const g = ctx.createLinearGradient(0, 0, 0, TE.config.H);
     g.addColorStop(0, C.skyTop);
+    g.addColorStop(0.45, C.skyMid);
     g.addColorStop(0.62, C.skyBottom);
     g.addColorStop(0.621, C.hillFar);
     g.addColorStop(1, C.hillFar);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, TE.config.W, TE.config.H);
-    // Sun.
+    // Bright sun with a warm halo.
+    const sunX = 1080 - (camX * 0.02) % 200;
+    ctx.fillStyle = "rgba(255,243,160,0.45)";
+    ellipse(ctx, sunX, 90, 78, 78);
     ctx.fillStyle = C.sun;
-    ellipse(ctx, 1080 - (camX * 0.02) % 200, 90, 46, 46);
-    ctx.fillStyle = "rgba(255,223,107,0.35)";
-    ellipse(ctx, 1080 - (camX * 0.02) % 200, 90, 70, 70);
+    ellipse(ctx, sunX, 90, 48, 48);
+    ctx.strokeStyle = "rgba(255,243,160,0.9)";
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.4;
+      ctx.beginPath();
+      ctx.moveTo(sunX + Math.cos(a) * 56, 90 + Math.sin(a) * 56);
+      ctx.lineTo(sunX + Math.cos(a) * 72, 90 + Math.sin(a) * 72);
+      ctx.stroke();
+    }
+    // Birds: small dark "v" marks drifting across the sky.
+    ctx.strokeStyle = "rgba(70,45,20,0.75)";
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 5; i++) {
+      const bx = ((i * 263 + 180 - camX * 0.12) % 1400 + 1400) % 1400 - 60;
+      const by = 70 + i * 38;
+      ctx.beginPath();
+      ctx.moveTo(bx - 12, by);
+      ctx.quadraticCurveTo(bx - 4, by - 8, bx, by);
+      ctx.quadraticCurveTo(bx + 4, by - 8, bx + 12, by);
+      ctx.stroke();
+    }
   }
 
   function drawClouds(ctx, world, camX) {
@@ -63,8 +88,36 @@ TE.render = (function () {
       ctx.lineTo(barnX + 214, 424);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#fde6a8";
-      ctx.fillRect(barnX + 82, 500, 36, 70);
+      // Readable roof ridge + trim.
+      ctx.strokeStyle = "#5d2018";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(barnX - 14, 424);
+      ctx.lineTo(barnX + 100, 350);
+      ctx.lineTo(barnX + 214, 424);
+      ctx.stroke();
+      // Big double door with a cross brace.
+      ctx.fillStyle = "#5d2018";
+      ctx.fillRect(barnX + 82, 470, 36, 100);
+      ctx.strokeStyle = "#3d140e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(barnX + 82, 470);
+      ctx.lineTo(barnX + 118, 570);
+      ctx.moveTo(barnX + 118, 470);
+      ctx.lineTo(barnX + 82, 570);
+      ctx.stroke();
+      // One warm lit window so the barn reads as a farm building.
+      ctx.fillStyle = "#ffd23e";
+      ctx.fillRect(barnX + 18, 450, 30, 30);
+      ctx.fillStyle = "#5d2018";
+      ctx.fillRect(barnX + 31, 450, 4, 30);
+      ctx.fillRect(barnX + 18, 463, 30, 4);
+      ctx.fillStyle = "#ffd23e";
+      ctx.fillRect(barnX + 152, 450, 30, 30);
+      ctx.fillStyle = "#5d2018";
+      ctx.fillRect(barnX + 165, 450, 4, 30);
+      ctx.fillRect(barnX + 152, 463, 30, 4);
     }
     for (const t of world.trees) {
       const sx = t.x - camX;
@@ -91,20 +144,98 @@ TE.render = (function () {
       for (let x = -((camX % 140) + 140) % 140; x < cfg.W; x += 140) {
         ctx.fillRect(x, 120, 3, gy - 120);
       }
+      // Tiled backsplash band behind the stove line.
+      ctx.fillStyle = "#e8b06a";
+      ctx.fillRect(0, 400, cfg.W, 200);
+      ctx.strokeStyle = "#b57e3e";
+      ctx.lineWidth = 2;
+      for (let x = -((camX % 46) + 46) % 46; x < cfg.W; x += 46) {
+        ctx.beginPath(); ctx.moveTo(x, 400); ctx.lineTo(x, 600); ctx.stroke();
+      }
+      for (let y = 400; y <= 600; y += 50) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cfg.W, y); ctx.stroke();
+      }
+      // Readable KITCHEN sign on the wall.
+      ctx.fillStyle = "rgba(46,28,10,0.85)";
+      ctx.fillRect(36, 66, 250, 56);
+      ctx.strokeStyle = "#ffd23e";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(36, 66, 250, 56);
+      ctx.fillStyle = "#ffd23e";
+      ctx.font = "bold 34px sans-serif";
+      ctx.fillText("KITCHEN", 52, 106);
+      // Shelf with jars (fixed to the camera so the kitchen always
+      // reads dense, wherever the turkey is).
+      ctx.fillStyle = "#6e4a2f";
+      ctx.fillRect(340, 190, 320, 12);
+      const jarCols = ["#c94f3d", "#7da23c", "#e8a91c", "#c96a2e"];
+      for (let i = 0; i < 4; i++) {
+        const jx = 356 + i * 76;
+        ctx.fillStyle = jarCols[i];
+        ctx.fillRect(jx, 140, 52, 50);
+        ctx.fillStyle = "#5d3a1a";
+        ctx.fillRect(jx - 2, 132, 56, 12);
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        ctx.fillRect(jx + 8, 148, 8, 34);
+      }
+      // Hanging pans and ladles from hooks along the wall.
+      for (let i = 0; i < 3; i++) {
+        const px = 700 + i * 70;
+        ctx.strokeStyle = "#3d2c17";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(px, 130); ctx.lineTo(px, 158); ctx.stroke();
+        ctx.fillStyle = "#4a4a4a";
+        ctx.beginPath(); ctx.arc(px, 186, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2c2c2c";
+        ctx.beginPath(); ctx.arc(px, 186, 18, 0, Math.PI * 2); ctx.fill();
+      }
+      // A ladle: long handle, round bowl.
+      ctx.strokeStyle = "#8a6a2f";
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(1120, 130); ctx.lineTo(1120, 210); ctx.stroke();
+      ctx.fillStyle = "#b98a3d";
+      ctx.beginPath(); ctx.arc(1120, 222, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8a5a2b";
+      ctx.beginPath(); ctx.arc(1120, 222, 9, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = C.floorKitchen;
       ctx.fillRect(0, gy, cfg.W, cfg.H - gy);
       ctx.fillStyle = "#a3743f";
       for (let x = -((camX % 90) + 90) % 90; x < cfg.W; x += 90) {
         ctx.fillRect(x, gy, 4, cfg.H - gy);
       }
-      // A window with the farm outside.
-      ctx.fillStyle = "#7fb3e0";
+      // A table with a platter (fixed to the camera, right side).
+      ctx.fillStyle = "#5d3a1a";
+      ctx.fillRect(1080, 500, 16, 100);
+      ctx.fillRect(1180, 500, 16, 100);
+      ctx.fillStyle = "#7a4a22";
+      ctx.fillRect(1060, 478, 160, 22);
+      ctx.fillStyle = "#f5f0e6";
+      ellipse(ctx, 1140, 474, 52, 12);
+      ctx.fillStyle = "#c0c0c0";
+      ctx.beginPath(); ctx.arc(1140, 462, 30, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#8a8a8a";
+      ctx.fillRect(1136, 428, 8, 10);
+      // A window with sky, sun and a tree outside.
+      const wg = ctx.createLinearGradient(0, 180, 0, 330);
+      wg.addColorStop(0, "#8fcdf2");
+      wg.addColorStop(0.6, "#ffd98a");
+      wg.addColorStop(1, "#ffedb5");
+      ctx.fillStyle = wg;
       ctx.fillRect(880, 180, 180, 150);
+      ctx.fillStyle = "#fff3a0";
+      ellipse(ctx, 1020, 210, 18, 18);
+      ctx.fillStyle = "#5d3a1a";
+      ctx.fillRect(912, 290, 8, 40);
+      ctx.fillStyle = C.tree;
+      ellipse(ctx, 916, 282, 30, 26);
+      ellipse(ctx, 892, 296, 18, 16);
+      ellipse(ctx, 940, 296, 18, 16);
+      ctx.strokeStyle = "#5d3a1a";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(880, 180, 180, 150);
       ctx.fillStyle = "#5d3a1a";
       ctx.fillRect(965, 180, 8, 150);
       ctx.fillRect(880, 250, 180, 8);
-      ctx.fillStyle = C.tree;
-      ellipse(ctx, 930, 310, 30, 26);
     } else {
       // Farmyard / forest: grass strip over brown earth.
       ctx.fillStyle = C.grassFarm;
@@ -240,24 +371,42 @@ TE.render = (function () {
     ctx.moveTo(sx, 0);
     ctx.lineTo(sx, k.pivotY);
     ctx.stroke();
-    // The blade: a long glinting triangle from pivot to tip.
+    // The blade: a big glinting carving knife from pivot to tip,
+    // with a wide dark-wood handle and rivets so it reads as a
+    // knife, not a stick.
     const ang = Math.atan2(tip.y - k.pivotY, tip.x - sx);
     ctx.save();
     ctx.translate(sx, k.pivotY);
     ctx.rotate(ang + Math.PI / 2);
-    const grad = ctx.createLinearGradient(-8, 0, 8, 0);
+    const grad = ctx.createLinearGradient(-15, 0, 15, 0);
     grad.addColorStop(0, "#9aa5b1");
     grad.addColorStop(0.5, "#ffffff");
     grad.addColorStop(1, "#9aa5b1");
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(-9, 0);
-    ctx.lineTo(9, 0);
+    ctx.moveTo(-15, 0);
+    ctx.lineTo(15, 0);
     ctx.lineTo(0, k.len);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "#5d3a1a";
-    ctx.fillRect(-11, -26, 22, 26);
+    // Glint down the middle of the blade.
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 8);
+    ctx.lineTo(0, k.len - 14);
+    ctx.stroke();
+    // Wide handle at the pivot end, with a brass rivet.
+    ctx.fillStyle = "#6b4423";
+    ctx.fillRect(-17, -52, 34, 52);
+    ctx.strokeStyle = "#3d2410";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-17, -52, 34, 52);
+    ctx.fillStyle = "#e8c96a";
+    ctx.beginPath();
+    ctx.arc(0, -38, 4, 0, Math.PI * 2);
+    ctx.arc(0, -16, 4, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
