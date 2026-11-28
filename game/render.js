@@ -789,29 +789,6 @@ TE.render = (function () {
     zoneTint(ctx, world, camX);
     drawKitchenDoor(ctx, world, camX);
     for (const h of world.haystacks) drawHaystack(ctx, h, camX);
-    // "[H] HIDE" prompt (v3 F): a small tag above the nearest
-    // haystack while the turkey is close enough to duck into it.
-    if (!turkey.hidden) {
-      const hay = TE.nearHaystack(turkey, world, TE.config.HIDE_PROMPT_RANGE);
-      if (hay) {
-        const hx = hay.x - camX;
-        const hy = TE.config.GROUND_Y - 150;
-        ctx.font = "bold 19px sans-serif";
-        const label = "[H] HIDE";
-        const tw = ctx.measureText(label).width;
-        ctx.fillStyle = "rgba(46,28,10,0.85)";
-        ctx.beginPath();
-        ctx.roundRect(hx - tw / 2 - 10, hy - 24, tw + 20, 30, 8);
-        ctx.fill();
-        ctx.strokeStyle = "#ffd23e";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = "#ffd23e";
-        ctx.textAlign = "center";
-        ctx.fillText(label, hx, hy - 3);
-        ctx.textAlign = "left";
-      }
-    }
     for (const f of world.fences) drawFence(ctx, f, camX);
     for (const p of world.puddles) drawPuddle(ctx, p, camX);
     for (const c of world.corn) drawCorn(ctx, c, camX, time);
@@ -827,6 +804,35 @@ TE.render = (function () {
     if (turkey.hidden) {
       const hay = TE.nearHaystack(turkey, world, 200);
       if (hay) drawHaystack(ctx, hay, camX);
+    }
+    // "[H] HIDE" prompt (v5): a small tag above the nearest
+    // haystack while the turkey is close enough to duck into it.
+    // Drawn LAST (after the farmer and the turkey) so nothing can
+    // cover it, and shifted to the side away from the farmer — in
+    // the v4 chase pose the farmer stood exactly on the haystack
+    // and his hat + "!" clipped the tag to "[H] H…". Clamped
+    // on-screen.
+    if (!turkey.hidden) {
+      const hay = TE.nearHaystack(turkey, world, TE.config.HIDE_PROMPT_RANGE);
+      if (hay) {
+        ctx.font = "bold 19px sans-serif";
+        const label = "[H] HIDE";
+        const tw = ctx.measureText(label).width;
+        const away = (farmer.x >= hay.x ? 1 : -1) * 130;
+        const hx = Math.max(tw / 2 + 14, Math.min(hay.x - camX + away, TE.config.W - tw / 2 - 14));
+        const hy = TE.config.GROUND_Y - 150;
+        ctx.fillStyle = "rgba(46,28,10,0.85)";
+        ctx.beginPath();
+        ctx.roundRect(hx - tw / 2 - 10, hy - 24, tw + 20, 30, 8);
+        ctx.fill();
+        ctx.strokeStyle = "#ffd23e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#ffd23e";
+        ctx.textAlign = "center";
+        ctx.fillText(label, hx, hy - 3);
+        ctx.textAlign = "left";
+      }
     }
   }
 
