@@ -41,17 +41,25 @@ TE.buildWorld = function (seed) {
   let x = 1000;
   while (x < world.farmEndX - 500) {
     const r = rnd();
+    let kind = null;
     if (r < 0.30) {
       world.fences.push({ x, w: 26, h: cfg.FENCE_H });
+      kind = "fence";
     } else if (r < 0.50) {
       world.puddles.push({ x, w: 90 + rnd() * 50 });
+      kind = "puddle";
     } else if (r < 0.64) {
       world.haystacks.push({ x, w: 120 });
+      kind = "hay";
     }
-    // A cluster of corn near whatever was placed here.
+    // A cluster of corn near whatever was placed here — but past a
+    // haystack, not on top of it: corn at a haystack's feet ends up
+    // under the farmer's feet in the chase pose. Haystacks span
+    // x±60, so the cluster starts at x+150 there.
+    const clusterX = kind === "hay" ? x + 150 : x + 60;
     const n = 2 + TE.randInt(rnd, 0, 3);
     for (let i = 0; i < n; i++) {
-      world.corn.push({ x: x + 60 + i * 52, y: cfg.GROUND_Y - 30, taken: false });
+      world.corn.push({ x: clusterX + i * 52, y: cfg.GROUND_Y - 30, taken: false });
     }
     // Pickup variety (v3 E): a feather is uncommon, a golden egg rare.
     // Feathers float higher than corn (y -70 vs -30).
@@ -112,6 +120,31 @@ TE.buildWorld = function (seed) {
   for (let i = 0; i < 5; i++) {
     world.corn.push({ x: world.kitchenEndX + 200 + i * 60, y: cfg.GROUND_Y - 30, taken: false });
   }
+
+  // No pickup on a haystack's feet (v3 nit): in the chase pose the
+  // farmer stands at a haystack's centre and runs toward the turkey
+  // ~200 px ahead, so any pickup in [hay.x - 40, hay.x + 260] ends
+  // up under his feet in the shot. Move those cobs (and any feather
+  // or egg there) to open ground before the haystack, nudging left
+  // while another pickup is within 40 px — counts stay the same.
+  const pickups = [
+    ...world.corn.map((c) => ({ p: c, list: world.corn })),
+    ...world.feathers.map((f) => ({ p: f, list: world.feathers })),
+    ...world.eggs.map((e) => ({ p: e, list: world.eggs })),
+  ];
+  const clearOf = (x, self) => pickups.every((o) => o.p === self || Math.abs(o.p.x - x) >= 40);
+  for (const h of world.haystacks) {
+    let k = 0;
+    for (const o of pickups) {
+      if (o.p.x > h.x - 40 && o.p.x < h.x + 260) {
+        let nx = h.x - 160 - k * 52;
+        let nudges = 0;
+        while (!clearOf(nx, o.p) && nudges < 8) { nx -= 52; nudges++; }
+        o.p.x = nx;
+        k++;
+      }
+    }
+  }
   return world;
 };
 
@@ -130,8 +163,29 @@ TE.nearHaystack = function (turkey, world, range) {
 };
 
 // Which zone is a world x in: 'farm', 'kitchen' or 'forest'?
+// (Rendering only — the kitchen interior spans farmEndX..kitchenEndX.)
 TE.zoneAt = function (world, x) {
   if (x < world.farmEndX) return "farm";
   if (x < world.kitchenEndX) return "kitchen";
   return "forest";
+};
+
+// The four named zones (v3 C), by distance in metres. The kitchen
+// band starts exactly where the kitchen really starts (FARM_END_M,
+// 900 m — the "Kitchen Runner" mission uses the same point) and ends
+// where the kitchen interior ends (KITCHEN_END_M, 1650 m); the
+// forest-gate approach is the last 150 m. Taglines are our own.
+// Returns { key, name, tag, startM, endM }.
+TE.ZONES = [
+  { key: "farmyard", name: "FARMYARD", tag: "the morning is young — run!", startM: 0, endM: 450 },
+  { key: "barn", name: "BARN", tag: "the hay is high here!", startM: 450, endM: 900 },
+  { key: "kitchen", name: "KITCHEN", tag: "hot ovens, sharp knives — keep moving!", startM: 900, endM: 1650 },
+  { key: "forest", name: "FOREST GATE", tag: "freedom is just ahead!", startM: 1650, endM: 1800 },
+];
+
+TE.zoneInfo = function (distanceM) {
+  for (const z of TE.ZONES) {
+    if (distanceM < z.endM) return z;
+  }
+  return TE.ZONES[TE.ZONES.length - 1];
 };

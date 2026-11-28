@@ -17,7 +17,24 @@ TE.config = {
   KITCHEN_END_M: 1650,  // kitchen ends, forest approach begins
   SEED: 20261128,       // fixed seed: the same seed builds the same course
 
-  // Turkey physics.
+  // Zones (v3 C): four named bands by distance. The kitchen band
+  // starts exactly where the kitchen really starts (FARM_END_M,
+  // 900 m — the "Kitchen Runner" mission uses the same point) and
+  // ends where the kitchen interior rendering ends (KITCHEN_END_M,
+  // 1650 m); the forest approach is the last 150 m to the gate.
+  ZONE_BARN_M: 450,     // farmyard ends, barn begins
+  ZONE_FOREST_M: 1650,  // kitchen ends, forest gate approach begins (= KITCHEN_END_M)
+
+  // End-screen grade (v3 D), tuned to real play: a clean full
+  // escape scores ~5850 (combo + missions + feathers), a mediocre
+  // caught run ~1000. So S is a clean escape, A a good escape,
+  // B a middling run, C a short one.
+  GRADE_S: 5500,
+  GRADE_A: 4000,
+  GRADE_B: 2000,
+
+  // Best score (v3 D): persists in the browser across runs.
+  BEST_SCORE_KEY: "turkeyEscapeBestScore",
   TURKEY_W: 64,
   TURKEY_H: 78,
   RUN_SPEED: 265,       // px/s, the steady waddle
@@ -46,7 +63,9 @@ TE.config = {
                               // farmer can spot the turkey and chase
   HIT_BURST: 340,             // px the farmer is shoved back after a grab
   INVULN_S: 2.5,              // seconds of flashing safety after a hit
-  HIDE_RANGE: 110,            // px from a haystack where H hides the turkey
+  HIDE_RANGE: 220,            // px from a haystack where H hides the turkey
+                              // (was 110: ~0.4 s of window at sprint — now
+                              // ~1.1 s at sprint, ~1.7 s at run speed)
   HIDE_BLOCK_DIST: 200,       // px: closer than this in a chase, hiding is refused
   SIZZLE_DIST: 420,           // px from an oven where the sizzle is heard
 
@@ -124,4 +143,28 @@ TE.config = {
     farmerOveralls: "#3d6fb4",
     farmerSkin: "#e8b98a",
   },
+};
+
+// Best score (v3 D): read/write localStorage, guarded so a blocked
+// store never breaks the game.
+TE.bestScore = {
+  read() {
+    try {
+      const v = parseInt(localStorage.getItem(TE.config.BEST_SCORE_KEY) || "0", 10);
+      return isNaN(v) ? 0 : v;
+    } catch (e) { return 0; }
+  },
+  write(v) {
+    try { localStorage.setItem(TE.config.BEST_SCORE_KEY, String(v)); } catch (e) {}
+  },
+};
+
+// Grade letter (v3 D) from the final score, against the tuned
+// thresholds in the config above.
+TE.gradeFor = function (score) {
+  const cfg = TE.config;
+  if (score >= cfg.GRADE_S) return "S";
+  if (score >= cfg.GRADE_A) return "A";
+  if (score >= cfg.GRADE_B) return "B";
+  return "C";
 };

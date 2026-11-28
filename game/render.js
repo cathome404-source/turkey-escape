@@ -252,14 +252,12 @@ TE.render = (function () {
       }
     }
     // Zone signposts: a painted line where the kitchen starts, trees
-    // thicken where the forest starts.
+    // thicken where the forest starts. The lines carry no text — the
+    // kitchen already has its plaque (v3 nit: KITCHEN printed twice).
     const kLine = world.farmEndX - camX;
     if (kLine > 0 && kLine < cfg.W) {
       ctx.fillStyle = "#3d2c17";
       ctx.fillRect(kLine, gy - 210, 10, 210);
-      ctx.fillStyle = "#fde6a8";
-      ctx.font = "bold 22px sans-serif";
-      ctx.fillText("KITCHEN", kLine - 96, gy - 220);
     }
     const fLine = world.kitchenEndX - camX;
     if (fLine > 0 && fLine < cfg.W) {
@@ -742,6 +740,7 @@ TE.render = (function () {
 
   // The kitchen door: a wooden frame the turkey runs through at the
   // farmyard's end — the spot where the farmer starts cornering.
+  // No label on it: the kitchen plaque already says KITCHEN (v3 nit).
   function drawKitchenDoor(ctx, world, camX) {
     const sx = world.farmEndX - camX;
     if (sx < -80 || sx > TE.config.W + 80) return;
@@ -750,11 +749,6 @@ TE.render = (function () {
     ctx.fillRect(sx - 8, gy - 300, 16, 300);
     ctx.fillRect(sx + 200 - 8, gy - 300, 16, 300);
     ctx.fillRect(sx - 8, gy - 312, 216, 18);
-    ctx.fillStyle = "#fde6a8";
-    ctx.font = "bold 20px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("KITCHEN", sx + 100, gy - 322);
-    ctx.textAlign = "left";
   }
 
   function drawWorld(ctx, world, camX, turkey, farmer, time) {

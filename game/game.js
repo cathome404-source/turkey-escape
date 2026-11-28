@@ -17,6 +17,9 @@ TE.game = (function () {
   function initRunState(g) {
     g.popups = [];           // floating "+20" / "+50" / "+1 LIFE" texts
     g.missionBanner = null;  // { text, t } — shows ~2 s on completion
+    g.zoneBanner = null;     // { text, t } — shows ~2 s on zone entry (v3 C)
+    g.zoneKey = null;        // current zone key, for change detection
+    g.dodged = 0;            // hazards cleared cleanly (v3 D)
     g.missions = {};         // key -> true once completed
     for (const m of MISSIONS) g.missions[m.key] = false;
   }
@@ -54,6 +57,10 @@ TE.game = (function () {
       slowmo: 0,            // seconds of slow motion left
       slowmoUsed: false,    // one slow moment per close approach
       finalScore: 0,
+      bestScore: 0,         // best score ever (localStorage, v3 D)
+      newBest: false,       // this run beat the saved best
+      grade: null,          // S / A / B / C for the end screen (v3 D)
+      runTime: 0,           // seconds of real play this run (v3 D)
       deathCause: null,     // null | "caught" | "oven"
       sizzleAcc: 0,         // timer for the oven sizzle repeat
       lastTime: 0,
@@ -73,6 +80,10 @@ TE.game = (function () {
     g.slowmo = 0;
     g.slowmoUsed = false;
     g.finalScore = 0;
+    g.bestScore = 0;
+    g.newBest = false;
+    g.grade = null;
+    g.runTime = 0;
     g.deathCause = null;
     g.sizzleAcc = 0;
     g.redFlash = 0;
@@ -90,9 +101,38 @@ TE.game = (function () {
     if (g.state !== "playing") return;
     g.state = won ? "escaped" : "caught";
     g.finalScore = TE.turkeyScore(g.turkey);
+    g.grade = TE.gradeFor(g.finalScore);
+    // Best score (v3 D): persists in the browser, shown on title.
+    const prevBest = TE.bestScore.read();
+    g.bestScore = Math.max(prevBest, g.finalScore);
+    g.newBest = g.finalScore > prevBest && g.finalScore > 0;
+    if (g.newBest) TE.bestScore.write(g.finalScore);
     g.deathCause = won ? null : (cause || "caught");
     if (won) TE.audio.jingle();
     else TE.audio.caughtSting();
+  }
+
+  // The end-screen stats object (v3 D): everything the end screen
+  // shows, in one place, for the HUD and the debug hooks.
+  function endStats(g) {
+    const t = g.turkey;
+    return {
+      won: g.state === "escaped",
+      time: g.runTime,
+      pickups: t.pickups,
+      corn: t.corn,
+      feathers: t.feathers,
+      eggs: t.eggs,
+      dodged: g.dodged,
+      nearMisses: t.nearMisses,
+      maxCombo: t.maxCombo,
+      missions: missionsDone(g),
+      score: g.finalScore,
+      best: g.bestScore,
+      newBest: g.newBest,
+      grade: g.grade,
+      distanceM: Math.floor(t.distanceM),
+    };
   }
 
   function hitTurkey(g) {
@@ -117,6 +157,15 @@ TE.game = (function () {
       g.farmer.justStartedChase = false;
       g.redFlash = Math.max(g.redFlash, 0.25);
       TE.audio.alarm();
+    }
+
+    // Zones (v3 C): entering a new zone shows its banner for ~2 s.
+    // The zone is read from distance so the banner, the HUD pill
+    // and the progress bar all agree with the mission at 900 m.
+    const zone = TE.zoneInfo(t.distanceM);
+    if (zone.key !== g.zoneKey) {
+      g.zoneKey = zone.key;
+      g.zoneBanner = { text: zone.name + " — " + zone.tag, t: 2 };
     }
 
     // Sizzle while close to a hot oven.
@@ -226,12 +275,50 @@ TE.game = (function () {
       if (k._nmT > 0) k._nmT -= dt;
     }
 
+    // Hazards dodged (v3 D): a fence jumped cleanly, an oven
+    // cleared over the top, a knife passed without a hit. A fence
+    // counts only if the turkey was airborne above its top while
+    // over it; an oven only if crossed on top or jumped over; a
+    // knife once the turkey is past its full swing reach (140 px).
+    for (const f of g.world.fences) {
+      if (!f._dCounted) {
+        const fenceTop = cfg.GROUND_Y - f.h;
+        if (Math.abs(t.x - f.x) < f.w / 2 + 20 && !t.grounded && t.y <= fenceTop + 12) {
+          f._jumped = true;
+        }
+        if (t.x > f.x + 60) {
+          f._dCounted = true;
+          if (f._jumped) g.dodged += 1;
+        }
+      }
+    }
+    for (const o of g.world.ovens) {
+      if (!o._dCounted) {
+        const top = cfg.GROUND_Y - o.h;
+        if (Math.abs(t.x - o.x) < o.w / 2 && t.y <= top + 6) o._cleared = true;
+        if (t.x > o.x + o.w / 2 + 60) {
+          o._dCounted = true;
+          if (o._cleared) g.dodged += 1;
+        }
+      }
+    }
+    for (const k of g.world.knives) {
+      if (!k._dCounted && t.x > k.x + 140) {
+        k._dCounted = true;
+        g.dodged += 1;
+      }
+    }
+
     // Floating popups rise and fade; the mission banner lasts ~2 s.
     for (const p of g.popups) { p.t -= dt; p.y -= 34 * dt; }
     g.popups = g.popups.filter((p) => p.t > 0);
     if (g.missionBanner) {
       g.missionBanner.t -= dt;
       if (g.missionBanner.t <= 0) g.missionBanner = null;
+    }
+    if (g.zoneBanner) {
+      g.zoneBanner.t -= dt;
+      if (g.zoneBanner.t <= 0) g.zoneBanner = null;
     }
 
     // The oven mouth is instant death — no life lost, the run ends.
@@ -297,6 +384,7 @@ TE.game = (function () {
       dt = rawDt * 0.45;
     }
     g.time += dt;
+    g.runTime += rawDt; // real seconds played, for the end screen
     if (g.redFlash > 0) g.redFlash -= rawDt;
     updatePlaying(g, dt);
   }
@@ -374,6 +462,11 @@ TE.game = (function () {
         g.farmer.chasing = true;
         g.farmer.graceT = 0;
         g.farmer.chaseFlash = 0.9;
+        // A bark too: the pose sets the chase state directly, so no
+        // patrol→chase transition fires one — and the chase shot
+        // needs Gus barking. Fixed line, so the shot is repeatable.
+        g.farmer.barkText = TE.config.FARMER_BARKS[0];
+        g.farmer.barkT = TE.config.BARK_S;
         g.camX = g.turkey.x - 320;
       },
       win: () => { if (g.state === "playing") endRun(g, true); },
@@ -401,6 +494,14 @@ TE.game = (function () {
       popups: () => g.popups.map((p) => p.text),
       bark: () => (g.farmer.barkT > 0 ? g.farmer.barkText : null),
       farmerName: () => TE.config.FARMER_NAME,
+      zone: () => TE.zoneInfo(g.turkey.distanceM).key,
+      zoneName: () => TE.zoneInfo(g.turkey.distanceM).name,
+      zoneBanner: () => (g.zoneBanner ? g.zoneBanner.text : null),
+      dodged: () => g.dodged,
+      runTime: () => g.runTime,
+      grade: () => g.grade,
+      bestScore: () => TE.bestScore.read(),
+      endStats: () => endStats(g),
       worldCounts: () => ({
         feathers: g.world.feathers.length,
         eggs: g.world.eggs.length,

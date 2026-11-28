@@ -77,6 +77,16 @@ TE.hud = (function () {
       ctx.fillRect(cfg.W - 20 - mtw - 12, 100, mtw + 24, 32);
       ctx.fillStyle = "#fde6a8";
       ctx.fillText(missText, cfg.W - 20 - mtw, 124);
+      // Current zone (v3 C): a pill top-right, under the missions
+      // tracker — the left side is taken in the kitchen, where the
+      // KITCHEN plaque sits at the same height.
+      const zone = TE.zoneInfo(t.distanceM);
+      const zoneText = "ZONE  " + zone.name;
+      const zw = ctx.measureText(zoneText).width;
+      ctx.fillStyle = "rgba(46,28,10,0.72)";
+      ctx.fillRect(cfg.W - 20 - zw - 12, 140, zw + 24, 32);
+      ctx.fillStyle = "#fde6a8";
+      ctx.fillText(zoneText, cfg.W - 20 - zw, 164);
       // Mission banner (v3 B): ~2 s, big and centred.
       if (game.missionBanner) {
         const bt = game.missionBanner.text;
@@ -90,6 +100,23 @@ TE.hud = (function () {
         ctx.fillStyle = "#ffd23e";
         ctx.textAlign = "center";
         ctx.fillText(bt, cfg.W / 2, 228);
+        ctx.textAlign = "left";
+      }
+      // Zone banner (v3 C): ~2 s, below the mission banner so the
+      // two never overlap — both fire at 900 m (Kitchen Runner +
+      // KITCHEN). Orange border to tell it apart from missions.
+      if (game.zoneBanner) {
+        const zt = game.zoneBanner.text;
+        ctx.font = "bold 28px sans-serif";
+        const zbw = ctx.measureText(zt).width;
+        ctx.fillStyle = "rgba(46,28,10,0.82)";
+        ctx.fillRect((cfg.W - zbw) / 2 - 16, 268, zbw + 32, 44);
+        ctx.strokeStyle = "#ff7a1a";
+        ctx.lineWidth = 3;
+        ctx.strokeRect((cfg.W - zbw) / 2 - 16, 268, zbw + 32, 44);
+        ctx.fillStyle = "#ffd23e";
+        ctx.textAlign = "center";
+        ctx.fillText(zt, cfg.W / 2, 299);
         ctx.textAlign = "left";
       }
       // Mute state, on a dark pill so it reads against the bright sky.
@@ -135,6 +162,39 @@ TE.hud = (function () {
         ctx.fillText(hideText, cfg.W / 2, 150);
       }
       ctx.textAlign = "left";
+      // Escape progress bar (v3 C): bottom of the screen, filling
+      // 0→1800 m, with a tick at each zone boundary and the label
+      // above it. The fill, the ticks and the zone pill all read
+      // from the same distance, so they always agree.
+      const barX = 40, barW = cfg.W - 80, barY = 692, barH = 14;
+      const frac = Math.min(1, Math.max(0, t.distanceM / cfg.TOTAL_M));
+      ctx.font = "bold 17px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffd23e";
+      ctx.fillText("ESCAPE  →  FOREST GATE", cfg.W / 2, 668);
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillStyle = "#fde6a8";
+      ctx.textAlign = "left";
+      ctx.fillText("FARMYARD", barX, 686);
+      for (const z of TE.ZONES.slice(1)) {
+        const tx = barX + (z.startM / cfg.TOTAL_M) * barW;
+        ctx.textAlign = "center";
+        ctx.fillText(z.name, tx, 686);
+      }
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(46,28,10,0.72)";
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = "#ffd23e";
+      ctx.fillRect(barX, barY, barW * frac, barH);
+      ctx.fillStyle = "#fde6a8";
+      for (const z of TE.ZONES.slice(1)) {
+        const tx = barX + (z.startM / cfg.TOTAL_M) * barW;
+        ctx.fillRect(tx - 1, barY - 3, 3, barH + 6);
+      }
+      // White head marker at the turkey's position.
+      const hx = barX + barW * frac;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(hx - 1, barY, 3, barH);
     },
 
     drawTitle(ctx, mouse) {
@@ -188,10 +248,21 @@ TE.hud = (function () {
       ctx.fillStyle = "#ffd23e";
       ctx.font = "bold 22px sans-serif";
       ctx.fillText("MISSIONS: Corn Collector  •  Close Shave  •  Hay Ghost  •  Kitchen Runner  —  each +100", cfg.W / 2, 352);
+      // Depth line (v3): one short line naming the new systems.
       ctx.fillStyle = "#fde6a8";
       ctx.font = "22px sans-serif";
-      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 380);
-      ctx.fillText("Grab corn for points, feathers +50, golden eggs +1 life. Jump fences, dodge ovens and knives.", cfg.W / 2, 412);
+      ctx.fillText("4 zones  •  4 missions  •  combo to x5  •  feather +50  •  golden egg +1 life", cfg.W / 2, 380);
+      // Best score (v3 D): only once a run has been played.
+      const best = TE.bestScore.read();
+      if (best > 0) {
+        ctx.fillStyle = "#ffd23e";
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillText("BEST SCORE  " + best.toLocaleString("en-US"), cfg.W / 2, 408);
+      }
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "22px sans-serif";
+      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 436);
+      ctx.fillText("Grab corn for points, feathers +50, golden eggs +1 life. Jump fences, dodge ovens and knives.", cfg.W / 2, 464);
       ctx.textAlign = "left";
       button(ctx, this.startButton, "START  ▶", inside(this.startButton, mouse));
       ctx.fillStyle = "#fde6a8";
@@ -204,12 +275,18 @@ TE.hud = (function () {
     drawEnd(ctx, game, mouse) {
       const cfg = TE.config;
       const won = game.state === "escaped";
-      ctx.fillStyle = won ? "rgba(46,74,30,0.60)" : "rgba(60,10,10,0.72)";
+      // Lighter veil than v2 (v3 nit): the scene behind should read.
+      ctx.fillStyle = won ? "rgba(46,74,30,0.45)" : "rgba(60,10,10,0.55)";
       ctx.fillRect(0, 0, cfg.W, cfg.H);
+      const t = game.turkey;
+      const missionsDone = Object.values(game.missions).filter(Boolean).length;
+      // Time as M:SS.
+      const secs = Math.floor(game.runTime || 0);
+      const timeText = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
       ctx.fillStyle = won ? "#ffd23e" : "#ff6b5e";
       ctx.font = "bold 76px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(won ? "ESCAPED!" : "CAUGHT!", cfg.W / 2, 190);
+      ctx.fillText(won ? "ESCAPED!" : "CAUGHT!", cfg.W / 2, 150);
       ctx.fillStyle = "#fde6a8";
       ctx.font = "bold 30px sans-serif";
       ctx.fillText(
@@ -217,15 +294,58 @@ TE.hud = (function () {
             : game.deathCause === "oven"
               ? "You fell into the oven. Crispy, golden — you are dinner."
               : "You are dinner. The farmer is already sharpening his knife.",
-        cfg.W / 2, 250
+        cfg.W / 2, 200
       );
       ctx.font = "bold 34px sans-serif";
-      ctx.fillText("SCORE  " + game.finalScore, cfg.W / 2, 330);
-      ctx.font = "26px sans-serif";
-      ctx.fillText(
-        "Distance run: " + Math.floor(game.turkey.distanceM) + " m   •   Corn: " + game.turkey.corn,
-        cfg.W / 2, 380
-      );
+      ctx.fillStyle = "#ffd23e";
+      ctx.fillText("SCORE  " + game.finalScore, cfg.W / 2, 262);
+      // Grade badge (v3 D): big letter in a ring, right side — the
+      // verdict at a glance. S gold, A pale gold, B pale, C red-ish.
+      // Kept clear of the centred subtitle (its tail reaches ~1010)
+      // and of the stats grid below.
+      const gradeColors = { S: "#ffd23e", A: "#ffe98a", B: "#fde6a8", C: "#ff9a8a" };
+      const gc = gradeColors[game.grade] || "#fde6a8";
+      ctx.fillStyle = "rgba(46,28,10,0.85)";
+      ctx.beginPath();
+      ctx.arc(1075, 300, 52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = gc;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = gc;
+      ctx.font = "bold 72px sans-serif";
+      ctx.fillText(game.grade || "C", 1075, 325);
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillStyle = "#fde6a8";
+      ctx.fillText("GRADE", 1075, 232);
+      // Run stats (v3 D): two columns x four rows, label pale,
+      // value gold. "NEW BEST!" rides on the best-score value.
+      const stat = (cx, y, label, value) => {
+        ctx.font = "20px sans-serif";
+        const lw = ctx.measureText(label).width;
+        ctx.font = "bold 26px sans-serif";
+        const vw = ctx.measureText(value).width;
+        const total = lw + 10 + vw;
+        const x0 = cx - total / 2;
+        ctx.font = "20px sans-serif";
+        ctx.fillStyle = "#fde6a8";
+        ctx.textAlign = "left";
+        ctx.fillText(label, x0, y);
+        ctx.font = "bold 26px sans-serif";
+        ctx.fillStyle = "#ffd23e";
+        ctx.fillText(value, x0 + lw + 10, y);
+        ctx.textAlign = "center";
+      };
+      const bestText = (game.bestScore || 0).toLocaleString("en-US") +
+        (game.newBest ? "  ★ NEW BEST!" : "");
+      stat(460, 330, "TIME", timeText);
+      stat(820, 330, "PICKUPS", String(t.pickups));
+      stat(460, 372, "HAZARDS DODGED", String(game.dodged || 0));
+      stat(820, 372, "NEAR MISSES", String(t.nearMisses));
+      stat(460, 414, "MAX COMBO", "x" + t.maxCombo);
+      stat(820, 414, "MISSIONS", missionsDone + "/4");
+      stat(460, 456, "BEST SCORE", bestText);
+      stat(820, 456, "DISTANCE", Math.floor(t.distanceM) + " m");
       ctx.textAlign = "left";
       button(ctx, this.restartButton, "RESTART  ↻", inside(this.restartButton, mouse));
       ctx.fillStyle = "#fde6a8";
