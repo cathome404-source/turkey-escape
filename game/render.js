@@ -623,7 +623,9 @@ TE.render = (function () {
       const bob = Math.sin(time * 5) * 3;
       ctx.font = "bold 20px sans-serif";
       const tw = ctx.measureText(f.barkText).width;
-      const bx = sx - tw / 2 - 12;
+      // Clamp the bubble on-screen; the tail still points at Gus.
+      const bx = Math.max(8, Math.min(sx - tw / 2 - 12, TE.config.W - tw - 32));
+      const bcx = bx + tw / 2 + 12;
       const by = feetY - 248 + bob;
       ctx.fillStyle = "rgba(255,250,235,0.96)";
       ctx.beginPath();
@@ -633,16 +635,17 @@ TE.render = (function () {
       ctx.lineWidth = 2;
       ctx.stroke();
       // Little tail pointing down at him.
+      const tx = Math.max(bx + 12, Math.min(sx, bx + tw + 12));
       ctx.fillStyle = "rgba(255,250,235,0.96)";
       ctx.beginPath();
-      ctx.moveTo(sx - 8, by + 32);
-      ctx.lineTo(sx + 8, by + 32);
-      ctx.lineTo(sx, by + 46);
+      ctx.moveTo(tx - 8, by + 32);
+      ctx.lineTo(tx + 8, by + 32);
+      ctx.lineTo(tx, by + 46);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = "#2e1c0a";
       ctx.textAlign = "center";
-      ctx.fillText(f.barkText, sx, by + 24);
+      ctx.fillText(f.barkText, bcx, by + 24);
       ctx.textAlign = "left";
     }
     // Warning icon when he starts chasing: a pulsing red "!".

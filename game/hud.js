@@ -63,13 +63,20 @@ TE.hud = (function () {
       ctx.font = "bold 24px sans-serif";
       const mult = TE.comboMultiplier(t.streak);
       if (mult > 1) {
+        const comboText = "COMBO x" + mult;
+        const ctw = ctx.measureText(comboText).width;
+        ctx.fillStyle = "rgba(46,28,10,0.72)";
+        ctx.fillRect(8, 100, ctw + 24, 32);
         ctx.fillStyle = "#ffd23e";
-        ctx.fillText("COMBO x" + mult, 20, 124);
+        ctx.fillText(comboText, 20, 124);
       }
       const doneCount = Object.values(game.missions).filter(Boolean).length;
       const missText = "MISSIONS " + doneCount + "/4";
+      const mtw = ctx.measureText(missText).width;
+      ctx.fillStyle = "rgba(46,28,10,0.72)";
+      ctx.fillRect(cfg.W - 20 - mtw - 12, 100, mtw + 24, 32);
       ctx.fillStyle = "#fde6a8";
-      ctx.fillText(missText, cfg.W - 20 - ctx.measureText(missText).width, 124);
+      ctx.fillText(missText, cfg.W - 20 - mtw, 124);
       // Mission banner (v3 B): ~2 s, big and centred.
       if (game.missionBanner) {
         const bt = game.missionBanner.text;
