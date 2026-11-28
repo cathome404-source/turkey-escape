@@ -1,18 +1,23 @@
-// main.ts — hands the entry in: copies game/ and screenshots/ from this
-// repository to the output directory and writes dossier.json with
+// main.ts — hands the entry in: copies game/ and screenshots/ from beside
+// this file to the output directory and writes dossier.json with
 // buildDossier from vendor/makefun-game.ts. Node 22, standard library
 // only. Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-game.ts";
 
+const here = fileURLToPath(new URL(".", import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 
-await rm(out, { recursive: true, force: true });
-await mkdir(out, { recursive: true });
-await cp("game", join(out, "game"), { recursive: true });
-await cp("screenshots", join(out, "screenshots"), { recursive: true });
-await writeFile(
+mkdirSync(out, { recursive: true });
+cpSync(join(here, "game"), join(out, "game"), { recursive: true });
+mkdirSync(join(out, "screenshots"), { recursive: true });
+if (existsSync(join(here, "screenshots")))
+  cpSync(join(here, "screenshots"), join(out, "screenshots"), {
+    recursive: true,
+  });
+writeFileSync(
   join(out, "dossier.json"),
   buildDossier(out, {
     text_max_bytes: 163840,
