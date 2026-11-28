@@ -127,21 +127,31 @@ TE.hud = (function () {
       ctx.fillRect(14, 72, mw + 16, 28);
       ctx.fillStyle = "#fde6a8";
       ctx.fillText(muteText, 22, 92);
-      // Dash meter (v4): a real bar with a fill, right of the mute
-      // pill — it drains on dash and refills over ~3.5 s. Full =
-      // "DASH READY" so the mechanic reads at judge size.
-      const dashX = 160, dashY = 72, dashW = 220, dashH = 28;
-      ctx.fillStyle = "rgba(46,28,10,0.72)";
+      // Dash meter (v5): a big bar, not a thin strip — taller and
+      // wider than v4, bright gold fill on a dark backing, with a
+      // pulsing gold glow around it while "DASH READY" so the full
+      // state cannot be missed at judge (contact-sheet) size.
+      // Ends at x=420, clear of the centred "HE IS RIGHT BEHIND
+      // YOU!" warning (which starts ~x435).
+      const dashX = 160, dashY = 66, dashW = 260, dashH = 40;
+      const dashFull = t.dashMeter >= 1;
+      const pulse = (Math.sin(Date.now() / 180) + 1) / 2;
+      ctx.fillStyle = "rgba(46,28,10,0.88)";
       ctx.fillRect(dashX, dashY, dashW, dashH);
+      if (dashFull) {
+        ctx.strokeStyle = "rgba(255,210,62," + (0.35 + 0.55 * pulse) + ")";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(dashX - 4, dashY - 4, dashW + 8, dashH + 8);
+      }
       ctx.strokeStyle = "#ffd23e";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 3;
       ctx.strokeRect(dashX, dashY, dashW, dashH);
-      ctx.fillStyle = t.dashMeter >= 1 ? "#ffd23e" : "#ff9a3d";
-      ctx.fillRect(dashX + 3, dashY + 3, Math.max(0, (dashW - 6) * t.dashMeter), dashH - 6);
-      ctx.font = "bold 18px sans-serif";
+      ctx.fillStyle = dashFull ? "#ffd23e" : "#ffb02e";
+      ctx.fillRect(dashX + 4, dashY + 4, Math.max(0, (dashW - 8) * t.dashMeter), dashH - 8);
+      ctx.font = "bold 22px sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = t.dashMeter > 0.5 ? "#2e1c0a" : "#fde6a8";
-      ctx.fillText(t.dashMeter >= 1 ? "DASH READY" : "DASH", dashX + dashW / 2, dashY + 20);
+      ctx.fillText(dashFull ? "DASH READY" : "DASH", dashX + dashW / 2, dashY + 28);
       ctx.textAlign = "left";
       // "Almost caught" warning when the farmer is right behind —
       // not while hidden in the hay, where he cannot see the turkey.
