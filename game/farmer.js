@@ -20,6 +20,8 @@ TE.newFarmer = function (turkeyX) {
     searchTimer: 0,     // seconds left scanning the last-seen spot
     justStartedChase: false, // set for one frame when a chase begins
     chaseFlash: 0,      // seconds the "!" pulses after a chase starts
+    graceT: TE.config.GRACE_S, // seconds of grace left: he cannot spot
+                              // the turkey while this is above zero
     walkPhase: 0,
   };
 };
@@ -27,8 +29,12 @@ TE.newFarmer = function (turkeyX) {
 TE.farmerUpdate = function (f, dt, turkey, world) {
   const cfg = TE.config;
   const gap = turkey.x - f.x;
+  // Grace period: for the first GRACE_S seconds of a run the farmer
+  // is still patrolling and cannot spot the turkey, however close it
+  // gets — the player gets time to see the controls and move.
+  if (f.graceT > 0) f.graceT -= dt;
   // Line of sight: close, ahead of him, and not hidden in the hay.
-  const canSee = !turkey.hidden && gap > 0 && gap < cfg.FARMER_SIGHT_DIST;
+  const canSee = f.graceT <= 0 && !turkey.hidden && gap > 0 && gap < cfg.FARMER_SIGHT_DIST;
   if (canSee) f.lastSeenX = turkey.x;
 
   if (f.state === "patrol") {

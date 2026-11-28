@@ -39,9 +39,11 @@ TE.config = {
   FARMER_SIGHT_DIST: 430,     // px: closer than this and he spots the turkey
   CORNER_DIST: 1400,          // px before the kitchen door where he speeds up
   SEARCH_S: 2.6,              // seconds he scans the last-seen spot
-  FARMER_START_GAP: 280,     // px behind the turkey at the start
+  FARMER_START_GAP: 520,     // px behind the turkey at the start — grace room
   CATCH_DIST: 62,             // px: closer than this and he grabs you
   CHASE_DIST: 230,            // px: closer than this and he is "chasing"
+  GRACE_S: 12,                // seconds after the run starts before the
+                              // farmer can spot the turkey and chase
   HIT_BURST: 340,             // px the farmer is shoved back after a grab
   INVULN_S: 2.5,              // seconds of flashing safety after a hit
   HIDE_RANGE: 110,            // px from a haystack where H hides the turkey
@@ -53,11 +55,14 @@ TE.config = {
   PUDDLE_SLOW: 0.55,    // speed multiplier while wading
   CORN_SCORE: 10,       // points per cob
 
-  // Autumn palette.
+  // Autumn palette — clean golden hour: pale cream-gold horizon
+  // rising through warm amber to a light clear blue at the top.
+  // One strong orange accent; never muddy brown-on-brown.
   COLORS: {
-    skyTop: "#f7b733",
-    skyBottom: "#fde6a8",
-    sun: "#ffdf6b",
+    skyTop: "#8fcdf2",      // light clear blue
+    skyMid: "#ffd98a",      // warm amber
+    skyBottom: "#ffedb5",   // pale cream-gold horizon
+    sun: "#fff3a0",
     hillFar: "#c98a3d",
     hillNear: "#a86a2c",
     groundFarm: "#8a5a2b",
