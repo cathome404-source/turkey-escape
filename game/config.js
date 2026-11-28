@@ -1,0 +1,79 @@
+// config.js — one place for every tunable number in Turkey Escape.
+// The course is one long side-scrolling run: farmyard, then kitchen,
+// then the forest gate. Distances are in metres; the world is drawn in
+// pixels at PX_PER_M pixels per metre.
+var TE = window.TE || (window.TE = {});
+
+TE.config = {
+  // Canvas (fixed internal resolution; CSS scales it to the window).
+  W: 1280,
+  H: 720,
+  GROUND_Y: 600,
+
+  // Course layout.
+  PX_PER_M: 8,
+  TOTAL_M: 1800,        // forest gate sits at this distance
+  FARM_END_M: 900,      // farmyard ends, kitchen begins
+  KITCHEN_END_M: 1650,  // kitchen ends, forest approach begins
+  SEED: 20261128,       // fixed seed: the same seed builds the same course
+
+  // Turkey physics.
+  TURKEY_W: 64,
+  TURKEY_H: 78,
+  RUN_SPEED: 265,       // px/s, the steady waddle
+  SPRINT_SPEED: 385,    // px/s, holding Right / D
+  SLOW_SPEED: 120,      // px/s, holding Left / A
+  JUMP_VY: -860,        // px/s upward
+  GRAVITY: 2500,        // px/s^2
+  MAX_LIVES: 3,
+
+  // Farmer (session 1: a simple trailer who speeds up when you stall).
+  FARMER_W: 76,
+  FARMER_H: 118,
+  FARMER_BASE_SPEED: 245,
+  FARMER_CATCHUP_SPEED: 345,
+  FARMER_START_GAP: 280, // px behind the turkey at the start
+  CATCH_DIST: 62,        // px: closer than this and he grabs you
+  CHASE_DIST: 230,       // px: closer than this and he is "chasing"
+  HIT_BURST: 340,        // px the farmer is shoved back after a grab
+  INVULN_S: 2.0,         // seconds of flashing safety after a hit
+
+  // Hazards.
+  FENCE_H: 92,
+  PUDDLE_SLOW: 0.55,    // speed multiplier while wading
+  CORN_SCORE: 10,       // points per cob
+
+  // Autumn palette.
+  COLORS: {
+    skyTop: "#f7b733",
+    skyBottom: "#fde6a8",
+    sun: "#ffdf6b",
+    hillFar: "#c98a3d",
+    hillNear: "#a86a2c",
+    groundFarm: "#8a5a2b",
+    grassFarm: "#7da23c",
+    groundKitchen: "#6e4a2f",
+    floorKitchen: "#b98a5a",
+    wallKitchen: "#e8c99a",
+    barn: "#a63d2f",
+    barnRoof: "#7c2d22",
+    hay: "#e3b93e",
+    fence: "#7a4a22",
+    puddle: "#5b8fc9",
+    corn: "#ffd23e",
+    ovenBody: "#3d3d3d",
+    ovenGlow: "#ff7a1a",
+    knifeBlade: "#dfe6ee",
+    gateWood: "#5d3a1a",
+    tree: "#4d7a2e",
+    treeDark: "#3a5c22",
+    turkeyBody: "#7a4a21",
+    turkeyDark: "#5d3617",
+    turkeyTail: "#8a5a2b",
+    wattle: "#d92b2b",
+    farmerHat: "#6b4a1f",
+    farmerShirt: "#c94f3d",
+    farmerOveralls: "#3d6fb4",
+    farmerSkin: "#e8b98a",
+  },
+};

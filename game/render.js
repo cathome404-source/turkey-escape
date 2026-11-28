@@ -1,0 +1,427 @@
+// render.js — every picture in the game is drawn with canvas shapes:
+// the autumn sky, the farmyard, the kitchen, the turkey, the farmer,
+// the oven, the knives and the forest gate. Nothing is loaded from a file.
+var TE = window.TE || (window.TE = {});
+
+TE.render = (function () {
+  const C = TE.config.COLORS;
+
+  function ellipse(ctx, x, y, rx, ry) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSky(ctx, camX) {
+    const g = ctx.createLinearGradient(0, 0, 0, TE.config.H);
+    g.addColorStop(0, C.skyTop);
+    g.addColorStop(0.62, C.skyBottom);
+    g.addColorStop(0.621, C.hillFar);
+    g.addColorStop(1, C.hillFar);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, TE.config.W, TE.config.H);
+    // Sun.
+    ctx.fillStyle = C.sun;
+    ellipse(ctx, 1080 - (camX * 0.02) % 200, 90, 46, 46);
+    ctx.fillStyle = "rgba(255,223,107,0.35)";
+    ellipse(ctx, 1080 - (camX * 0.02) % 200, 90, 70, 70);
+  }
+
+  function drawClouds(ctx, world, camX) {
+    ctx.fillStyle = "rgba(255,250,235,0.9)";
+    for (const cl of world.clouds) {
+      const sx = cl.x - camX * 0.3;
+      if (sx < -160 || sx > TE.config.W + 160) continue;
+      ellipse(ctx, sx, cl.y, 52 * cl.s, 20 * cl.s);
+      ellipse(ctx, sx + 34 * cl.s, cl.y + 6 * cl.s, 38 * cl.s, 16 * cl.s);
+      ellipse(ctx, sx - 36 * cl.s, cl.y + 8 * cl.s, 34 * cl.s, 14 * cl.s);
+    }
+  }
+
+  function drawBackground(ctx, world, camX) {
+    // Rolling hills.
+    ctx.fillStyle = C.hillNear;
+    ctx.beginPath();
+    ctx.moveTo(0, 520);
+    for (let sx = 0; sx <= TE.config.W; sx += 40) {
+      const wx = sx + camX;
+      ctx.lineTo(sx, 520 + Math.sin(wx * 0.004) * 26 - 40);
+    }
+    ctx.lineTo(TE.config.W, TE.config.H);
+    ctx.lineTo(0, TE.config.H);
+    ctx.closePath();
+    ctx.fill();
+    // Barn silhouette in the farmyard, trees everywhere.
+    const barnX = 420 - camX;
+    if (barnX > -260 && barnX < TE.config.W + 260) {
+      ctx.fillStyle = C.barn;
+      ctx.fillRect(barnX, 420, 200, 150);
+      ctx.fillStyle = C.barnRoof;
+      ctx.beginPath();
+      ctx.moveTo(barnX - 14, 424);
+      ctx.lineTo(barnX + 100, 350);
+      ctx.lineTo(barnX + 214, 424);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fde6a8";
+      ctx.fillRect(barnX + 82, 500, 36, 70);
+    }
+    for (const t of world.trees) {
+      const sx = t.x - camX;
+      if (sx < -60 || sx > TE.config.W + 60) continue;
+      const gy = TE.config.GROUND_Y + 4;
+      ctx.fillStyle = "#5d3a1a";
+      ctx.fillRect(sx - 5 * t.s, gy - 46 * t.s, 10 * t.s, 46 * t.s);
+      ctx.fillStyle = t.s > 1 ? C.treeDark : C.tree;
+      ellipse(ctx, sx, gy - 62 * t.s, 34 * t.s, 40 * t.s);
+      ellipse(ctx, sx - 20 * t.s, gy - 40 * t.s, 22 * t.s, 24 * t.s);
+      ellipse(ctx, sx + 20 * t.s, gy - 40 * t.s, 22 * t.s, 24 * t.s);
+    }
+  }
+
+  function drawGround(ctx, world, camX) {
+    const cfg = TE.config;
+    const gy = cfg.GROUND_Y;
+    const zone = TE.zoneAt(world, camX + cfg.W / 2);
+    if (zone === "kitchen") {
+      // Kitchen interior: warm wall above, tiled floor below.
+      ctx.fillStyle = C.wallKitchen;
+      ctx.fillRect(0, 0, cfg.W, gy);
+      ctx.fillStyle = "#d8b98a";
+      for (let x = -((camX % 140) + 140) % 140; x < cfg.W; x += 140) {
+        ctx.fillRect(x, 120, 3, gy - 120);
+      }
+      ctx.fillStyle = C.floorKitchen;
+      ctx.fillRect(0, gy, cfg.W, cfg.H - gy);
+      ctx.fillStyle = "#a3743f";
+      for (let x = -((camX % 90) + 90) % 90; x < cfg.W; x += 90) {
+        ctx.fillRect(x, gy, 4, cfg.H - gy);
+      }
+      // A window with the farm outside.
+      ctx.fillStyle = "#7fb3e0";
+      ctx.fillRect(880, 180, 180, 150);
+      ctx.fillStyle = "#5d3a1a";
+      ctx.fillRect(965, 180, 8, 150);
+      ctx.fillRect(880, 250, 180, 8);
+      ctx.fillStyle = C.tree;
+      ellipse(ctx, 930, 310, 30, 26);
+    } else {
+      // Farmyard / forest: grass strip over brown earth.
+      ctx.fillStyle = C.grassFarm;
+      ctx.fillRect(0, gy, cfg.W, 26);
+      ctx.fillStyle = C.groundFarm;
+      ctx.fillRect(0, gy + 26, cfg.W, cfg.H - gy - 26);
+      ctx.fillStyle = "rgba(0,0,0,0.12)";
+      for (let x = -((camX % 130) + 130) % 130; x < cfg.W; x += 130) {
+        ellipse(ctx, x, gy + 70, 46, 7);
+      }
+    }
+    // Zone signposts: a painted line where the kitchen starts, trees
+    // thicken where the forest starts.
+    const kLine = world.farmEndX - camX;
+    if (kLine > 0 && kLine < cfg.W) {
+      ctx.fillStyle = "#3d2c17";
+      ctx.fillRect(kLine, gy - 210, 10, 210);
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText("KITCHEN", kLine - 96, gy - 220);
+    }
+    const fLine = world.kitchenEndX - camX;
+    if (fLine > 0 && fLine < cfg.W) {
+      ctx.fillStyle = "#2e4a1e";
+      ctx.fillRect(fLine, gy - 210, 10, 210);
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText("FOREST", fLine - 76, gy - 220);
+    }
+  }
+
+  function drawHaystack(ctx, h, camX) {
+    const sx = h.x - camX;
+    if (sx < -160 || sx > TE.config.W + 160) return;
+    const gy = TE.config.GROUND_Y;
+    ctx.fillStyle = C.hay;
+    ctx.beginPath();
+    ctx.moveTo(sx - h.w / 2, gy);
+    ctx.quadraticCurveTo(sx - h.w / 2, gy - 120, sx, gy - 128);
+    ctx.quadraticCurveTo(sx + h.w / 2, gy - 120, sx + h.w / 2, gy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#b8902a";
+    ctx.lineWidth = 3;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(sx + i * 18, gy - 118);
+      ctx.lineTo(sx + i * 26, gy - 30);
+      ctx.stroke();
+    }
+  }
+
+  function drawFence(ctx, f, camX) {
+    const sx = f.x - camX;
+    if (sx < -60 || sx > TE.config.W + 60) return;
+    const gy = TE.config.GROUND_Y;
+    ctx.fillStyle = C.fence;
+    ctx.fillRect(sx - f.w / 2, gy - f.h, 8, f.h);
+    ctx.fillRect(sx + f.w / 2 - 8, gy - f.h, 8, f.h);
+    ctx.fillRect(sx - f.w / 2 - 6, gy - f.h + 8, f.w + 12, 10);
+    ctx.fillRect(sx - f.w / 2 - 6, gy - f.h + 44, f.w + 12, 10);
+  }
+
+  function drawPuddle(ctx, p, camX) {
+    const sx = p.x - camX;
+    if (sx < -120 || sx > TE.config.W + 120) return;
+    const gy = TE.config.GROUND_Y;
+    ctx.fillStyle = C.puddle;
+    ellipse(ctx, sx, gy + 6, p.w / 2, 12);
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ellipse(ctx, sx - p.w / 5, gy + 3, p.w / 6, 4);
+  }
+
+  function drawCorn(ctx, c, camX, time) {
+    if (c.taken) return;
+    const sx = c.x - camX;
+    if (sx < -40 || sx > TE.config.W + 40) return;
+    const bob = Math.sin(time * 3 + c.x) * 3;
+    const y = c.y + bob;
+    ctx.fillStyle = C.corn;
+    ellipse(ctx, sx, y, 13, 20);
+    ctx.fillStyle = "#e8a91c";
+    ctx.fillRect(sx - 9, y - 14, 18, 3);
+    ctx.fillRect(sx - 9, y - 4, 18, 3);
+    ctx.fillRect(sx - 9, y + 6, 18, 3);
+    ctx.fillStyle = "#5d8a2e";
+    ctx.beginPath();
+    ctx.moveTo(sx, y - 20);
+    ctx.lineTo(sx - 8, y - 34);
+    ctx.lineTo(sx + 2, y - 18);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawOven(ctx, o, camX, time) {
+    const sx = o.x - camX;
+    if (sx < -220 || sx > TE.config.W + 220) return;
+    const gy = TE.config.GROUND_Y;
+    const top = gy - o.h;
+    // Heat shimmer glow.
+    const glow = 0.5 + Math.sin(time * 5) * 0.2;
+    ctx.fillStyle = `rgba(255,122,26,${0.25 * glow})`;
+    ellipse(ctx, sx, gy - 60, 130, 90);
+    ctx.fillStyle = C.ovenBody;
+    ctx.fillRect(sx - o.w / 2, top, o.w, o.h);
+    ctx.fillStyle = "#555";
+    ctx.fillRect(sx - o.w / 2, top, o.w, 14);
+    // The glowing mouth.
+    ctx.fillStyle = C.ovenGlow;
+    ctx.fillRect(sx - 52, top + 62, 104, 74);
+    ctx.fillStyle = "#ffd23e";
+    ctx.beginPath();
+    ctx.moveTo(sx - 40, top + 130);
+    ctx.quadraticCurveTo(sx - 20, top + 88, sx, top + 126);
+    ctx.quadraticCurveTo(sx + 22, top + 90, sx + 40, top + 130);
+    ctx.closePath();
+    ctx.fill();
+    // Chimney.
+    ctx.fillStyle = "#2c2c2c";
+    ctx.fillRect(sx + 30, top - 46, 34, 46);
+    ctx.fillStyle = "rgba(200,200,200,0.5)";
+    ellipse(ctx, sx + 47, top - 58 - Math.sin(time * 2) * 6, 16, 10);
+  }
+
+  function drawKnife(ctx, k, camX, time) {
+    const sx = k.x - camX;
+    if (sx < -260 || sx > TE.config.W + 260) return;
+    const tip = TE.hazards.knifeTip({ ...k, x: sx }, time);
+    // The cord from the ceiling.
+    ctx.strokeStyle = "#3d2c17";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(sx, 0);
+    ctx.lineTo(sx, k.pivotY);
+    ctx.stroke();
+    // The blade: a long glinting triangle from pivot to tip.
+    const ang = Math.atan2(tip.y - k.pivotY, tip.x - sx);
+    ctx.save();
+    ctx.translate(sx, k.pivotY);
+    ctx.rotate(ang + Math.PI / 2);
+    const grad = ctx.createLinearGradient(-8, 0, 8, 0);
+    grad.addColorStop(0, "#9aa5b1");
+    grad.addColorStop(0.5, "#ffffff");
+    grad.addColorStop(1, "#9aa5b1");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-9, 0);
+    ctx.lineTo(9, 0);
+    ctx.lineTo(0, k.len);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#5d3a1a";
+    ctx.fillRect(-11, -26, 22, 26);
+    ctx.restore();
+  }
+
+  function drawGate(ctx, world, camX) {
+    const sx = world.gateX - camX;
+    if (sx < -260 || sx > TE.config.W + 260) return;
+    const gy = TE.config.GROUND_Y;
+    ctx.fillStyle = C.gateWood;
+    ctx.fillRect(sx - 14, gy - 260, 28, 260);
+    ctx.fillRect(sx + 130, gy - 260, 28, 260);
+    ctx.fillRect(sx - 30, gy - 276, 204, 26);
+    ctx.fillStyle = "#fde6a8";
+    ctx.font = "bold 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("FOREST GATE", sx + 72, gy - 286);
+    ctx.textAlign = "left";
+    // Dense trees beyond the gate.
+    ctx.fillStyle = C.treeDark;
+    for (let i = 0; i < 6; i++) {
+      ellipse(ctx, sx + 220 + i * 46, gy - 120 - (i % 2) * 40, 40, 70);
+    }
+  }
+
+  function drawTurkey(ctx, t, camX, time) {
+    const sx = t.x - camX;
+    const feetY = t.y;
+    const blink = t.invuln > 0 && Math.floor(time * 12) % 2 === 0;
+    if (blink) ctx.globalAlpha = 0.35;
+    const legSwing = Math.sin(t.runPhase) * 14;
+    const airborne = !t.grounded;
+    ctx.save();
+    ctx.translate(sx, feetY);
+    // Legs.
+    ctx.strokeStyle = "#e8a13c";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-8, -26);
+    ctx.lineTo(-8 + (airborne ? 6 : legSwing), 0);
+    ctx.moveTo(8, -26);
+    ctx.lineTo(8 + (airborne ? -6 : -legSwing), 0);
+    ctx.stroke();
+    // Fanned tail behind.
+    ctx.fillStyle = C.turkeyTail;
+    for (let i = -2; i <= 2; i++) {
+      ctx.save();
+      ctx.rotate(i * 0.38);
+      ctx.beginPath();
+      ctx.ellipse(-30, -62, 11, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = "#3d5c22";
+    for (let i = -2; i <= 2; i++) {
+      ctx.save();
+      ctx.rotate(i * 0.38);
+      ctx.beginPath();
+      ctx.ellipse(-30, -88, 7, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // Body.
+    ctx.fillStyle = C.turkeyBody;
+    ellipse(ctx, 0, -46, 34, 34);
+    ctx.fillStyle = C.turkeyDark;
+    ellipse(ctx, -6, -36, 22, 20);
+    // Wing.
+    const wingFlap = airborne ? -14 : Math.sin(t.runPhase) * 4;
+    ctx.fillStyle = C.turkeyDark;
+    ctx.beginPath();
+    ctx.ellipse(-4, -50 + wingFlap, 20, 13, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    // Neck + head.
+    ctx.fillStyle = C.turkeyBody;
+    ctx.fillRect(18, -92, 12, 44);
+    ellipse(ctx, 26, -96, 15, 15);
+    // Beak + wattle + eye.
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.moveTo(38, -100);
+    ctx.lineTo(54, -94);
+    ctx.lineTo(38, -88);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = C.wattle;
+    ellipse(ctx, 36, -82, 5, 9);
+    ctx.fillStyle = "#1a1a1a";
+    ellipse(ctx, 30, -100, 3, 3);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFarmer(ctx, f, camX, time) {
+    const sx = f.x - camX;
+    const feetY = f.y;
+    const legSwing = Math.sin(f.walkPhase) * 12;
+    ctx.save();
+    ctx.translate(sx, feetY);
+    // Legs (overalls).
+    ctx.strokeStyle = C.farmerOveralls;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(-8, -52);
+    ctx.lineTo(-8 + legSwing, 0);
+    ctx.moveTo(8, -52);
+    ctx.lineTo(8 - legSwing, 0);
+    ctx.stroke();
+    // Body: shirt + apron.
+    ctx.fillStyle = C.farmerShirt;
+    ctx.fillRect(-22, -104, 44, 56);
+    ctx.fillStyle = "#f5f0e6";
+    ctx.fillRect(-16, -92, 32, 44);
+    // Arms reaching forward.
+    ctx.strokeStyle = C.farmerShirt;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(16, -96);
+    ctx.lineTo(38, -70);
+    ctx.moveTo(14, -88);
+    ctx.lineTo(36, -58);
+    ctx.stroke();
+    // Head + hat.
+    ctx.fillStyle = C.farmerSkin;
+    ellipse(ctx, 0, -118, 17, 17);
+    ctx.fillStyle = C.farmerHat;
+    ellipse(ctx, 0, -130, 26, 8);
+    ctx.fillRect(-16, -152, 32, 24);
+    ctx.fillStyle = "#8a6a2f";
+    ctx.fillRect(-16, -132, 32, 5);
+    // Moustache + eye.
+    ctx.fillStyle = "#4a2f14";
+    ctx.fillRect(-10, -110, 20, 5);
+    ctx.fillStyle = "#1a1a1a";
+    ellipse(ctx, 8, -120, 3, 3);
+    ctx.restore();
+    // Warning icon when he starts chasing.
+    if (f.chasing) {
+      const bob = Math.sin(time * 6) * 4;
+      ctx.fillStyle = "#d92b2b";
+      ctx.beginPath();
+      ctx.arc(sx, feetY - 168 + bob, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("!", sx, feetY - 158 + bob);
+      ctx.textAlign = "left";
+    }
+  }
+
+  function drawWorld(ctx, world, camX, turkey, farmer, time) {
+    drawSky(ctx, camX);
+    drawClouds(ctx, world, camX);
+    drawBackground(ctx, world, camX);
+    drawGround(ctx, world, camX);
+    for (const h of world.haystacks) drawHaystack(ctx, h, camX);
+    for (const f of world.fences) drawFence(ctx, f, camX);
+    for (const p of world.puddles) drawPuddle(ctx, p, camX);
+    for (const c of world.corn) drawCorn(ctx, c, camX, time);
+    for (const o of world.ovens) drawOven(ctx, o, camX, time);
+    for (const k of world.knives) drawKnife(ctx, k, camX, time);
+    drawGate(ctx, world, camX);
+    drawFarmer(ctx, farmer, camX, time);
+    drawTurkey(ctx, turkey, camX, time);
+  }
+
+  return { drawWorld, drawTurkey, drawFarmer };
+})();

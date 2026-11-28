@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turkey Escape — a turkey run game</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; padding: 0; background: #2e1c0a; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas {
+    display: block;
+    width: min(1280px, 100vw);
+    height: auto;
+    aspect-ratio: 1280 / 720;
+    background: #f7b733;
+    image-rendering: auto;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720"></canvas>
+<script src="config.js"></script>
+<script src="random.js"></script>
+<script src="input.js"></script>
+<script src="audio.js"></script>
+<script src="world.js"></script>
+<script src="turkey.js"></script>
+<script src="farmer.js"></script>
+<script src="hazards.js"></script>
+<script src="render.js"></script>
+<script src="hud.js"></script>
+<script src="game.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

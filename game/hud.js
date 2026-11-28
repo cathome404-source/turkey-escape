@@ -1,0 +1,137 @@
+// hud.js — the HUD (score, distance to the gate, hearts) and the
+// title / end screens, all drawn on the canvas. Buttons are plain
+// rectangles; game.js asks hud for the button under a click.
+var TE = window.TE || (window.TE = {});
+
+TE.hud = (function () {
+  const C = TE.config.COLORS;
+
+  function button(ctx, rect, label, hover) {
+    ctx.fillStyle = hover ? "#e8a91c" : "#c98a3d";
+    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.strokeStyle = "#5d3a1a";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.fillStyle = "#2e1c0a";
+    ctx.font = "bold 26px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(label, rect.x + rect.w / 2, rect.y + rect.h / 2 + 9);
+    ctx.textAlign = "left";
+  }
+
+  function heart(ctx, x, y, filled) {
+    ctx.fillStyle = filled ? "#d92b2b" : "rgba(255,255,255,0.35)";
+    ctx.beginPath();
+    ctx.moveTo(x, y + 12);
+    ctx.bezierCurveTo(x - 16, y - 2, x - 8, y - 14, x, y - 5);
+    ctx.bezierCurveTo(x + 8, y - 14, x + 16, y - 2, x, y + 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function inside(rect, m) {
+    return m.x >= rect.x && m.x <= rect.x + rect.w && m.y >= rect.y && m.y <= rect.y + rect.h;
+  }
+
+  return {
+    startButton: { x: 490, y: 520, w: 300, h: 64 },
+    restartButton: { x: 490, y: 500, w: 300, h: 64 },
+
+    drawHUD(ctx, game) {
+      const cfg = TE.config;
+      const t = game.turkey;
+      // Top bar.
+      ctx.fillStyle = "rgba(46,28,10,0.72)";
+      ctx.fillRect(0, 0, cfg.W, 56);
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "bold 26px sans-serif";
+      ctx.fillText("SCORE  " + TE.turkeyScore(t), 20, 38);
+      const remain = Math.max(0, Math.ceil(cfg.TOTAL_M - t.distanceM));
+      const distText = "GATE  " + remain + " m";
+      const dw = ctx.measureText(distText).width;
+      ctx.fillText(distText, (cfg.W - dw) / 2, 38);
+      // Hearts.
+      for (let i = 0; i < cfg.MAX_LIVES; i++) {
+        heart(ctx, cfg.W - 40 - i * 44, 16, i < t.lives);
+      }
+      // Mute state, on a dark pill so it reads against the bright sky.
+      ctx.font = "bold 18px sans-serif";
+      const muteText = TE.audio.isMuted() ? "MUTED (M)" : "SOUND ON (M)";
+      const mw = ctx.measureText(muteText).width;
+      ctx.fillStyle = "rgba(46,28,10,0.72)";
+      ctx.fillRect(14, 64, mw + 16, 28);
+      ctx.fillStyle = "#fde6a8";
+      ctx.fillText(muteText, 22, 84);
+      // "Almost caught" warning when the farmer is right behind.
+      const gap = t.x - game.farmer.x;
+      if (gap < 150) {
+        ctx.fillStyle = "#d92b2b";
+        ctx.font = "bold 30px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("HE IS RIGHT BEHIND YOU!", cfg.W / 2, 110);
+        ctx.textAlign = "left";
+      }
+    },
+
+    drawTitle(ctx, mouse) {
+      const cfg = TE.config;
+      ctx.fillStyle = "rgba(46,28,10,0.55)";
+      ctx.fillRect(0, 0, cfg.W, cfg.H);
+      ctx.fillStyle = "#ffd23e";
+      ctx.font = "bold 84px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("TURKEY ESCAPE", cfg.W / 2, 170);
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "bold 30px sans-serif";
+      ctx.fillText("Thanksgiving morning. The farmer wants you for dinner.", cfg.W / 2, 220);
+      ctx.fillText("Run to the forest gate — 1800 m away.", cfg.W / 2, 260);
+      ctx.font = "22px sans-serif";
+      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 320);
+      ctx.fillText("Grab corn for points. Jump fences, wade puddles, dodge the oven and knives.", cfg.W / 2, 352);
+      ctx.textAlign = "left";
+      button(ctx, this.startButton, "START  ▶", inside(this.startButton, mouse));
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("or press Enter", cfg.W / 2, 620);
+      ctx.textAlign = "left";
+    },
+
+    drawEnd(ctx, game, mouse) {
+      const cfg = TE.config;
+      const won = game.state === "escaped";
+      ctx.fillStyle = won ? "rgba(46,74,30,0.72)" : "rgba(60,10,10,0.72)";
+      ctx.fillRect(0, 0, cfg.W, cfg.H);
+      ctx.fillStyle = won ? "#ffd23e" : "#ff6b5e";
+      ctx.font = "bold 76px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(won ? "ESCAPED!" : "CAUGHT!", cfg.W / 2, 190);
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "bold 30px sans-serif";
+      ctx.fillText(
+        won ? "You made it to the forest. No Thanksgiving dinner today!"
+            : "You are dinner. The farmer is already sharpening his knife.",
+        cfg.W / 2, 250
+      );
+      ctx.font = "bold 34px sans-serif";
+      ctx.fillText("SCORE  " + game.finalScore, cfg.W / 2, 330);
+      ctx.font = "26px sans-serif";
+      ctx.fillText(
+        "Distance run: " + Math.floor(game.turkey.distanceM) + " m   •   Corn: " + game.turkey.corn,
+        cfg.W / 2, 380
+      );
+      ctx.textAlign = "left";
+      button(ctx, this.restartButton, "RESTART  ↻", inside(this.restartButton, mouse));
+      ctx.fillStyle = "#fde6a8";
+      ctx.font = "20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("or press R", cfg.W / 2, 600);
+      ctx.textAlign = "left";
+    },
+
+    buttonAt(mouse, which) {
+      const rect = which === "start" ? this.startButton : this.restartButton;
+      return inside(rect, mouse);
+    },
+  };
+})();
