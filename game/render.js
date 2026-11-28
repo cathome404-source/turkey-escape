@@ -509,20 +509,19 @@ TE.render = (function () {
     // wide vertical band, 3-4x longer than v4.
     if (t.dashT > 0) {
       const lines = [
-        [-58, -118, -238, "#ffd23e"], [-66, -96, -262, "#ffffff"],
-        [-60, -74, -228, "#ffd23e"], [-70, -52, -252, "#ffffff"],
-        [-58, -30, -232, "#ffd23e"], [-68, -10, -258, "#ffffff"],
-        [-56, 6, -214, "#ffd23e"], [-64, -84, -244, "#ffffff"],
+        [-48, -100, -168, "#ffd23e"], [-54, -76, -170, "#ffffff"],
+        [-48, -52, -166, "#ffd23e"], [-56, -28, -168, "#ffffff"],
+        [-48, -6, -158, "#ffd23e"], [-52, -88, -164, "#ffffff"],
       ];
       for (const [x1, y, x2, color] of lines) {
-        ctx.strokeStyle = "rgba(46,28,10,0.55)";
-        ctx.lineWidth = 12;
+        ctx.strokeStyle = "rgba(46,28,10,0.5)";
+        ctx.lineWidth = 8;
         ctx.beginPath();
         ctx.moveTo(x1, y);
         ctx.lineTo(x2, y);
         ctx.stroke();
         ctx.strokeStyle = color;
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(x1, y);
         ctx.lineTo(x2, y);

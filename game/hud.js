@@ -151,6 +151,11 @@ TE.hud = (function () {
       ctx.font = "bold 22px sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = t.dashMeter > 0.5 ? "#2e1c0a" : "#fde6a8";
+      // Dark outline so the label reads on the bright fill AND on
+      // the dark backing at any meter level.
+      ctx.strokeStyle = "#2e1c0a";
+      ctx.lineWidth = 4;
+      ctx.strokeText(dashFull ? "DASH READY" : "DASH", dashX + dashW / 2, dashY + 28);
       ctx.fillText(dashFull ? "DASH READY" : "DASH", dashX + dashW / 2, dashY + 28);
       ctx.textAlign = "left";
       // "Almost caught" warning when the farmer is right behind —
