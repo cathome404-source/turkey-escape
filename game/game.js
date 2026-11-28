@@ -448,6 +448,11 @@ TE.game = (function () {
         g.turkey.x = g.world.farmEndX + 250;
         g.farmer.x = g.turkey.x - 600;
         g.camX = g.turkey.x - 320;
+        // v6: kill the burst presentation (callout, ghosts,
+        // streaks) — the chase shot's 0.6 s linger would otherwise
+        // still be fading out over the oven in this shot. Display
+        // state only; dashT/meter math untouched.
+        g.turkey.dashPopT = 0;
       },
       toChase: () => {
         if (g.state !== "playing") startRun(g);
