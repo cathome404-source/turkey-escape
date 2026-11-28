@@ -19,12 +19,13 @@ TE.hud = (function () {
     ctx.textAlign = "left";
   }
 
-  function heart(ctx, x, y, filled) {
+  function heart(ctx, x, y, filled, s) {
+    s = s || 1;
     ctx.fillStyle = filled ? "#d92b2b" : "rgba(255,255,255,0.35)";
     ctx.beginPath();
-    ctx.moveTo(x, y + 12);
-    ctx.bezierCurveTo(x - 16, y - 2, x - 8, y - 14, x, y - 5);
-    ctx.bezierCurveTo(x + 8, y - 14, x + 16, y - 2, x, y + 12);
+    ctx.moveTo(x, y + 12 * s);
+    ctx.bezierCurveTo(x - 16 * s, y - 2 * s, x - 8 * s, y - 14 * s, x, y - 5 * s);
+    ctx.bezierCurveTo(x + 8 * s, y - 14 * s, x + 16 * s, y - 2 * s, x, y + 12 * s);
     ctx.closePath();
     ctx.fill();
   }
@@ -40,28 +41,29 @@ TE.hud = (function () {
     drawHUD(ctx, game) {
       const cfg = TE.config;
       const t = game.turkey;
-      // Top bar.
-      ctx.fillStyle = "rgba(46,28,10,0.72)";
-      ctx.fillRect(0, 0, cfg.W, 56);
+      // Top bar — taller, dark-backed, big numbers that still read
+      // when the screenshot is shrunk small.
+      ctx.fillStyle = "rgba(46,28,10,0.78)";
+      ctx.fillRect(0, 0, cfg.W, 64);
       ctx.fillStyle = "#fde6a8";
-      ctx.font = "bold 26px sans-serif";
-      ctx.fillText("SCORE  " + TE.turkeyScore(t), 20, 38);
+      ctx.font = "bold 32px sans-serif";
+      ctx.fillText("SCORE  " + TE.turkeyScore(t), 20, 44);
       const remain = Math.max(0, Math.ceil(cfg.TOTAL_M - t.distanceM));
       const distText = "GATE  " + remain + " m";
       const dw = ctx.measureText(distText).width;
-      ctx.fillText(distText, (cfg.W - dw) / 2, 38);
-      // Hearts.
+      ctx.fillText(distText, (cfg.W - dw) / 2, 44);
+      // Hearts, bigger.
       for (let i = 0; i < cfg.MAX_LIVES; i++) {
-        heart(ctx, cfg.W - 40 - i * 44, 16, i < t.lives);
+        heart(ctx, cfg.W - 44 - i * 52, 20, i < t.lives, 1.35);
       }
       // Mute state, on a dark pill so it reads against the bright sky.
       ctx.font = "bold 18px sans-serif";
       const muteText = TE.audio.isMuted() ? "MUTED (M)" : "SOUND ON (M)";
       const mw = ctx.measureText(muteText).width;
       ctx.fillStyle = "rgba(46,28,10,0.72)";
-      ctx.fillRect(14, 64, mw + 16, 28);
+      ctx.fillRect(14, 72, mw + 16, 28);
       ctx.fillStyle = "#fde6a8";
-      ctx.fillText(muteText, 22, 84);
+      ctx.fillText(muteText, 22, 92);
       // "Almost caught" warning when the farmer is right behind —
       // not while hidden in the hay, where he cannot see the turkey.
       const gap = t.x - game.farmer.x;
@@ -101,19 +103,54 @@ TE.hud = (function () {
 
     drawTitle(ctx, mouse) {
       const cfg = TE.config;
-      ctx.fillStyle = "rgba(46,28,10,0.55)";
+      // Lighter veil than v1 so the golden-hour sky shows through.
+      ctx.fillStyle = "rgba(46,28,10,0.38)";
       ctx.fillRect(0, 0, cfg.W, cfg.H);
       ctx.fillStyle = "#ffd23e";
       ctx.font = "bold 84px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("TURKEY ESCAPE", cfg.W / 2, 170);
+      ctx.fillText("TURKEY ESCAPE", cfg.W / 2, 150);
       ctx.fillStyle = "#fde6a8";
       ctx.font = "bold 30px sans-serif";
-      ctx.fillText("Thanksgiving morning. The farmer wants you for dinner.", cfg.W / 2, 220);
-      ctx.fillText("Run to the forest gate — 1800 m away.", cfg.W / 2, 260);
+      ctx.fillText("Thanksgiving morning. The farmer wants you for dinner.", cfg.W / 2, 198);
+      // KPI strip: the whole game in one line of big specific numbers.
+      const cards = [
+        { big: "1800 m", label: "TO THE FOREST GATE" },
+        { big: "3", label: "LIVES" },
+        { big: "CORN", label: "= POINTS" },
+        { big: "1", label: "FARMER HUNTING YOU" },
+      ];
+      const cw = 288, ch = 92, gap = 16;
+      const x0 = (cfg.W - (cw * 4 + gap * 3)) / 2;
+      const cy = 228;
+      for (let i = 0; i < cards.length; i++) {
+        const x = x0 + i * (cw + gap);
+        ctx.fillStyle = "rgba(46,28,10,0.78)";
+        ctx.fillRect(x, cy, cw, ch);
+        ctx.strokeStyle = "#ff7a1a";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, cy, cw, ch);
+        ctx.fillStyle = "#ffd23e";
+        ctx.font = "bold 42px sans-serif";
+        ctx.fillText(cards[i].big, x + cw / 2, cy + 48);
+        ctx.fillStyle = "#fde6a8";
+        ctx.font = "bold 17px sans-serif";
+        ctx.fillText(cards[i].label, x + cw / 2, cy + 76);
+      }
+      // The turkey, big and fully visible, standing clear of the
+      // bushes at the left of the title scene.
+      ctx.save();
+      ctx.translate(150, 600);
+      ctx.scale(1.9, 1.9);
+      TE.render.drawTurkey(ctx, {
+        x: 0, y: 0, invuln: 0, runPhase: 0.6,
+        hidden: false, grounded: true,
+      }, 0, 0.6);
+      ctx.restore();
+      ctx.fillStyle = "#fde6a8";
       ctx.font = "22px sans-serif";
-      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 320);
-      ctx.fillText("Grab corn for points. Jump fences, wade puddles, dodge the oven and knives.", cfg.W / 2, 352);
+      ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 380);
+      ctx.fillText("Grab corn for points. Jump fences, wade puddles, dodge the oven and knives.", cfg.W / 2, 412);
       ctx.textAlign = "left";
       button(ctx, this.startButton, "START  ▶", inside(this.startButton, mouse));
       ctx.fillStyle = "#fde6a8";
