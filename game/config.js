@@ -33,7 +33,7 @@ TE.config = {
   FARMER_BASE_SPEED: 245,
   FARMER_CATCHUP_SPEED: 345,
   FARMER_PATROL_SPEED: 190,   // ambling while he cannot see the turkey
-  FARMER_CHASE_SPEED: 335,    // sprinting once he has eyes on the turkey
+  FARMER_CHASE_SPEED: 315,    // sprinting once he has eyes on the turkey
   FARMER_SEARCH_SPEED: 300,   // hurrying to the last place he saw it
   FARMER_CORNER_SPEED: 400,   // sprint near the kitchen door — he smells dinner
   FARMER_SIGHT_DIST: 430,     // px: closer than this and he spots the turkey
@@ -43,7 +43,7 @@ TE.config = {
   CATCH_DIST: 62,             // px: closer than this and he grabs you
   CHASE_DIST: 230,            // px: closer than this and he is "chasing"
   HIT_BURST: 340,             // px the farmer is shoved back after a grab
-  INVULN_S: 2.0,              // seconds of flashing safety after a hit
+  INVULN_S: 2.5,              // seconds of flashing safety after a hit
   HIDE_RANGE: 110,            // px from a haystack where H hides the turkey
   HIDE_BLOCK_DIST: 200,       // px: closer than this in a chase, hiding is refused
   SIZZLE_DIST: 420,           // px from an oven where the sizzle is heard
