@@ -515,15 +515,20 @@ TE.render = (function () {
       ctx.globalAlpha = popA;
       // Ghost afterimages: simplified turkey silhouettes trailing
       // behind at increasing offsets, fading out — visible shapes
-      // at 144p, not thin lines. The nearer ghost sits in the open
-      // gap ahead of the haystack; the farther one is faint enough
-      // to sit over it without hiding it.
-      const ghosts = [[-85, 0.32], [-165, 0.18]];
+      // at 144p, not thin lines. Gold fill with a dark outline so
+      // they read on the brown ground AND on the gold haystack;
+      // the nearer ghost sits in the open gap ahead of the
+      // haystack, the farther one is fainter.
+      const ghosts = [[-90, 0.5], [-180, 0.3]];
+      ctx.fillStyle = "#ffd23e";
+      ctx.strokeStyle = "rgba(46,28,10,0.9)";
+      ctx.lineWidth = 3;
       for (const [dx, alpha] of ghosts) {
         ctx.save();
         ctx.globalAlpha = alpha * popA;
-        ctx.fillStyle = "#5d3617";
-        for (let i = -2; i <= 2; i++) {
+        // Tail fan: fill only — stroked fan feathers tangled into
+        // scribble in take 2. Three feathers merge into one fan blob.
+        for (let i = -1; i <= 1; i++) {
           ctx.save();
           ctx.translate(dx, 0);
           ctx.rotate(i * 0.38);
@@ -537,10 +542,15 @@ TE.render = (function () {
         ctx.beginPath();
         ctx.ellipse(0, -46, 34, 34, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillRect(18, -92, 12, 44);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.rect(18, -92, 12, 44);
+        ctx.fill();
+        ctx.stroke();
         ctx.beginPath();
         ctx.ellipse(26, -96, 15, 15, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
         ctx.restore();
         ctx.restore();
       }
@@ -557,8 +567,8 @@ TE.render = (function () {
       for (let i = 0; i < spikes * 2; i++) {
         const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
         const r = i % 2 === 0 ? 1 : 0.62;
-        const px = ccx + Math.cos(a) * 180 * r;
-        const py = ccy + Math.sin(a) * 100 * r;
+        const px = ccx + Math.cos(a) * 165 * r;
+        const py = ccy + Math.sin(a) * 88 * r;
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
