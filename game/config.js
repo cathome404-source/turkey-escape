@@ -53,7 +53,38 @@ TE.config = {
   // Hazards.
   FENCE_H: 92,
   PUDDLE_SLOW: 0.55,    // speed multiplier while wading
-  CORN_SCORE: 10,       // points per cob
+  CORN_SCORE: 10,       // points per cob, times the combo multiplier
+
+  // Combo multiplier (v3 A): corn streak without a hit. A few in a
+  // row = x2, a longer streak = x3, a long streak = x5. Any hit
+  // resets the streak to x1.
+  COMBO_X2_AT: 3,       // streak corn for x2
+  COMBO_X3_AT: 6,       // streak corn for x3
+  COMBO_X5_AT: 10,      // streak corn for x5
+
+  // Pickup variety (v3 E).
+  FEATHER_SCORE: 50,    // golden feather, uncommon, floats higher
+  MISSION_SCORE: 100,   // each of the 4 missions
+  EGG_MAX_LIVES_BONUS: 50, // golden egg at full lives pays points instead
+
+  // Farmer Gus (v3 F): our own name and barks — never another
+  // entry's lines. A bark shows ~2.5 s when a chase starts.
+  FARMER_NAME: "Farmer Gus",
+  FARMER_BARKS: [
+    "THAT BIRD IS MINE!",
+    "COME BACK, DINNER!",
+    "YOU CAN'T HIDE FOREVER!",
+    "GET BACK HERE, BIRD!",
+    "I'LL HAVE YOU FOR DINNER!",
+  ],
+  BARK_S: 2.5,          // seconds a bark bubble shows
+  HIDE_PROMPT_RANGE: 260, // px from a haystack where "[H] HIDE" shows
+
+  // Near miss (v3 B, "Close Shave"): a hazard passes within this
+  // band of the turkey without hitting it.
+  NEAR_MISS_MIN: 46,    // closer than this is a hit, not a miss
+  NEAR_MISS_MAX: 110,   // farther than this is not a whisker
+  NEAR_MISS_COOLDOWN: 2, // seconds before the same knife counts again
 
   // Autumn palette — clean golden hour: pale cream-gold horizon
   // rising through warm amber to a light clear blue at the top.

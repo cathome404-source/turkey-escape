@@ -14,6 +14,13 @@ TE.newTurkey = function () {
     grounded: true,
     lives: cfg.MAX_LIVES,
     corn: 0,
+    feathers: 0,            // golden feathers picked up (v3 E)
+    eggs: 0,                // golden eggs picked up (v3 E)
+    pickups: 0,             // corn + feathers + eggs (v3 E)
+    bonus: 0,               // pickup + mission points (combo applied)
+    streak: 0,              // corn in a row without a hit (v3 A)
+    maxCombo: 1,            // highest multiplier this run (v3 A)
+    nearMisses: 0,          // hazards dodged by a whisker (v3 B)
     invuln: 0,              // seconds of flashing safety left
     stumble: 0,             // seconds of being slowed after hitting a fence
     inPuddle: false,
@@ -26,7 +33,17 @@ TE.newTurkey = function () {
 };
 
 TE.turkeyScore = function (t) {
-  return t.corn * TE.config.CORN_SCORE + Math.floor(t.distanceM);
+  return t.bonus + Math.floor(t.distanceM);
+};
+
+// Combo multiplier from the current corn streak (v3 A):
+// 3 in a row = x2, 6 = x3, 10 = x5.
+TE.comboMultiplier = function (streak) {
+  const cfg = TE.config;
+  if (streak >= cfg.COMBO_X5_AT) return 5;
+  if (streak >= cfg.COMBO_X3_AT) return 3;
+  if (streak >= cfg.COMBO_X2_AT) return 2;
+  return 1;
 };
 
 TE.turkeyUpdate = function (t, dt, input, world, farmer) {
@@ -113,10 +130,12 @@ TE.turkeyUpdate = function (t, dt, input, world, farmer) {
 };
 
 // Called when the turkey is hit: lose a life, flash safe for a while,
-// and hand back whether any lives remain.
+// and hand back whether any lives remain. Any hit also resets the
+// corn streak and combo to x1 (v3 A).
 TE.turkeyHit = function (t) {
   if (t.invuln > 0) return true;
   t.lives -= 1;
+  t.streak = 0;
   t.invuln = TE.config.INVULN_S;
   TE.audio.thud();
   return t.lives > 0;

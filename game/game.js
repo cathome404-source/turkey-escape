@@ -6,6 +6,40 @@ var TE = window.TE || (window.TE = {});
 TE.game = (function () {
   const cfg = TE.config;
 
+  // Missions (v3 B): our own names, +100 each, once per run.
+  const MISSIONS = [
+    { key: "corn", name: "Corn Collector", desc: "collect 15 corn" },
+    { key: "shave", name: "Close Shave", desc: "dodge 5 hazards by a whisker" },
+    { key: "hay", name: "Hay Ghost", desc: "hide in a haystack once" },
+    { key: "kitchen", name: "Kitchen Runner", desc: "reach the kitchen zone" },
+  ];
+
+  function initRunState(g) {
+    g.popups = [];           // floating "+20" / "+50" / "+1 LIFE" texts
+    g.missionBanner = null;  // { text, t } — shows ~2 s on completion
+    g.missions = {};         // key -> true once completed
+    for (const m of MISSIONS) g.missions[m.key] = false;
+  }
+
+  function addPopup(g, x, y, text, color) {
+    g.popups.push({ x, y, text, color: color || "#ffd23e", t: 1.0 });
+    if (g.popups.length > 12) g.popups.shift();
+  }
+
+  function completeMission(g, key) {
+    if (g.missions[key]) return;
+    const m = MISSIONS.find((mm) => mm.key === key);
+    if (!m) return;
+    g.missions[key] = true;
+    g.turkey.bonus += TE.config.MISSION_SCORE;
+    g.missionBanner = { text: "MISSION COMPLETE: " + m.name + " +" + TE.config.MISSION_SCORE, t: 2 };
+    TE.audio.jingle();
+  }
+
+  function missionsDone(g) {
+    return MISSIONS.filter((m) => g.missions[m.key]).length;
+  }
+
   function create(canvas) {
     const ctx = canvas.getContext("2d");
     const g = {
@@ -26,6 +60,7 @@ TE.game = (function () {
       stepAcc: 0,
       redFlash: 0,          // seconds of red vignette left after a hit
     };
+    initRunState(g);
     return g;
   }
 
@@ -41,6 +76,7 @@ TE.game = (function () {
     g.deathCause = null;
     g.sizzleAcc = 0;
     g.redFlash = 0;
+    initRunState(g);
   }
 
   function startRun(g) {
@@ -111,11 +147,91 @@ TE.game = (function () {
     TE.hazards.checkFences(t, g.world);
     TE.hazards.checkPuddles(t, g.world);
 
-    // Corn.
+    // Corn (v3 A): each cob in a row without a hit raises the
+    // streak; the multiplier follows (x2 at 3, x3 at 6, x5 at 10).
     const got = TE.hazards.checkCorn(t, g.world);
     if (got > 0) {
       t.corn += got;
+      t.pickups += got;
+      let gained = 0;
+      for (let i = 0; i < got; i++) {
+        t.streak += 1;
+        const mult = TE.comboMultiplier(t.streak);
+        if (mult > t.maxCombo) t.maxCombo = mult;
+        gained += cfg.CORN_SCORE * mult;
+      }
+      t.bonus += gained;
+      addPopup(g, t.x, t.y - 100, "+" + gained, "#ffd23e");
       TE.audio.pickup();
+      if (t.corn >= 15) completeMission(g, "corn");
+    }
+
+    // Golden feathers (v3 E): +50 each, flat — the combo is corn-only.
+    const feathers = TE.hazards.checkFeathers(t, g.world);
+    for (const f of feathers) {
+      t.feathers += 1;
+      t.pickups += 1;
+      t.bonus += cfg.FEATHER_SCORE;
+      addPopup(g, f.x, f.y - 30, "+" + cfg.FEATHER_SCORE, "#ffe98a");
+      TE.audio.pickup();
+    }
+
+    // Golden eggs (v3 E): +1 life, never above 3; at full lives the
+    // egg pays points instead so it is never wasted.
+    const eggs = TE.hazards.checkEggs(t, g.world);
+    for (const e of eggs) {
+      t.eggs += 1;
+      t.pickups += 1;
+      if (t.lives < cfg.MAX_LIVES) {
+        t.lives += 1;
+        addPopup(g, e.x, e.y - 30, "+1 LIFE", "#ffe98a");
+      } else {
+        t.bonus += cfg.EGG_MAX_LIVES_BONUS;
+        addPopup(g, e.x, e.y - 30, "+" + cfg.EGG_MAX_LIVES_BONUS, "#ffe98a");
+      }
+      TE.audio.pickup();
+    }
+
+    // Hay Ghost (v3 B): hiding in a haystack for the first time.
+    // (t.hidden was set by turkeyUpdate just above.)
+    if (t.hidden && !g._wasHidden) completeMission(g, "hay");
+    g._wasHidden = t.hidden;
+
+    // Kitchen Runner (v3 B): the turkey reaches the kitchen zone,
+    // where the kitchen actually starts (farmEndX).
+    if (t.x >= g.world.farmEndX) completeMission(g, "kitchen");
+
+    // Close Shave (v3 B): hazards dodged by a whisker — a swinging
+    // blade passing 46–110 px away, a fence or an oven skimmed by
+    // less than 40 px. Each source counts once per pass.
+    const near = TE.hazards.nearestKnifeDist(t, g.world, g.time);
+    if (near && near.dist >= cfg.NEAR_MISS_MIN && near.dist < cfg.NEAR_MISS_MAX &&
+        !(near.knife._nmT > 0)) {
+      near.knife._nmT = cfg.NEAR_MISS_COOLDOWN;
+      t.nearMisses += 1;
+      addPopup(g, t.x, t.y - 120, "CLOSE!", "#ff9a3d");
+      if (t.nearMisses >= 5) completeMission(g, "shave");
+    }
+    if (TE.hazards.fenceNearMiss(t, g.world)) {
+      t.nearMisses += 1;
+      addPopup(g, t.x, t.y - 120, "CLOSE!", "#ff9a3d");
+      if (t.nearMisses >= 5) completeMission(g, "shave");
+    }
+    if (TE.hazards.ovenNearMiss(t, g.world)) {
+      t.nearMisses += 1;
+      addPopup(g, t.x, t.y - 120, "CLOSE!", "#ff9a3d");
+      if (t.nearMisses >= 5) completeMission(g, "shave");
+    }
+    for (const k of g.world.knives) {
+      if (k._nmT > 0) k._nmT -= dt;
+    }
+
+    // Floating popups rise and fade; the mission banner lasts ~2 s.
+    for (const p of g.popups) { p.t -= dt; p.y -= 34 * dt; }
+    g.popups = g.popups.filter((p) => p.t > 0);
+    if (g.missionBanner) {
+      g.missionBanner.t -= dt;
+      if (g.missionBanner.t <= 0) g.missionBanner = null;
     }
 
     // The oven mouth is instant death — no life lost, the run ends.
@@ -189,6 +305,19 @@ TE.game = (function () {
     const ctx = g.ctx;
     TE.render.drawWorld(ctx, g.world, g.camX, g.turkey, g.farmer, g.time);
     if (g.state === "playing") {
+      // Floating pickup popups, world-anchored, rising and fading.
+      ctx.textAlign = "center";
+      for (const p of g.popups) {
+        const sx = p.x - g.camX;
+        ctx.globalAlpha = Math.min(1, p.t * 2);
+        ctx.font = "bold 26px sans-serif";
+        ctx.fillStyle = "rgba(46,28,10,0.85)";
+        ctx.fillText(p.text, sx + 2, p.y + 2);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, sx, p.y);
+      }
+      ctx.globalAlpha = 1;
+      ctx.textAlign = "left";
       TE.hud.drawHUD(ctx, g);
       if (g.redFlash > 0) {
         ctx.fillStyle = `rgba(217,43,43,${g.redFlash * 0.5})`;
@@ -257,6 +386,26 @@ TE.game = (function () {
       farmerGap: () => g.turkey.x - g.farmer.x,
       hidden: () => g.turkey.hidden,
       deathCause: () => g.deathCause,
+      combo: () => TE.comboMultiplier(g.turkey.streak),
+      streak: () => g.turkey.streak,
+      maxCombo: () => g.turkey.maxCombo,
+      nearMisses: () => g.turkey.nearMisses,
+      pickups: () => g.turkey.pickups,
+      corn: () => g.turkey.corn,
+      feathers: () => g.turkey.feathers,
+      eggs: () => g.turkey.eggs,
+      bonus: () => g.turkey.bonus,
+      missionsDone: () => missionsDone(g),
+      missions: () => ({ ...g.missions }),
+      missionBanner: () => (g.missionBanner ? g.missionBanner.text : null),
+      popups: () => g.popups.map((p) => p.text),
+      bark: () => (g.farmer.barkT > 0 ? g.farmer.barkText : null),
+      farmerName: () => TE.config.FARMER_NAME,
+      worldCounts: () => ({
+        feathers: g.world.feathers.length,
+        eggs: g.world.eggs.length,
+        corn: g.world.corn.length,
+      }),
       nearHay: () => !!TE.nearHaystack(g.turkey, g.world),
       toHaystack: () => {
         if (g.state !== "playing") startRun(g);

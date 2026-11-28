@@ -7,6 +7,9 @@ var TE = window.TE || (window.TE = {});
 TE.buildWorld = function (seed) {
   const cfg = TE.config;
   const rnd = TE.mulberry32(seed);
+  // Pickup variety (v3 E) rolls on its own stream so the v2 course
+  // layout (fences, haystacks, corn) stays exactly where it was.
+  const prnd = TE.mulberry32((seed + 777) >>> 0);
   const px = (m) => m * cfg.PX_PER_M;
   const world = {
     seed,
@@ -17,6 +20,8 @@ TE.buildWorld = function (seed) {
     puddles: [],
     haystacks: [],
     corn: [],
+    feathers: [],   // v3 E: golden, +50, float higher than corn
+    eggs: [],       // v3 E: golden egg, rare, +1 life (cap 3)
     ovens: [],
     knives: [],
     clouds: [],
@@ -48,6 +53,14 @@ TE.buildWorld = function (seed) {
     for (let i = 0; i < n; i++) {
       world.corn.push({ x: x + 60 + i * 52, y: cfg.GROUND_Y - 30, taken: false });
     }
+    // Pickup variety (v3 E): a feather is uncommon, a golden egg rare.
+    // Feathers float higher than corn (y -70 vs -30).
+    const pr = prnd();
+    if (pr < 0.16) {
+      world.feathers.push({ x: x + 120, y: cfg.GROUND_Y - 70, taken: false });
+    } else if (pr < 0.22) {
+      world.eggs.push({ x: x + 120, y: cfg.GROUND_Y - 30, taken: false });
+    }
     x += 300 + rnd() * 320;
   }
   // A few haystacks and corn near the start so the player learns them early.
@@ -70,6 +83,29 @@ TE.buildWorld = function (seed) {
   });
   for (let cx = kStart + 60; cx < kEnd; cx += 260) {
     world.corn.push({ x: cx, y: cfg.GROUND_Y - 30, taken: false });
+    const pr = prnd();
+    if (pr < 0.15) {
+      world.feathers.push({ x: cx + 130, y: cfg.GROUND_Y - 70, taken: false });
+    } else if (pr < 0.22) {
+      world.eggs.push({ x: cx + 130, y: cfg.GROUND_Y - 30, taken: false });
+    }
+  }
+
+  // Guarantee a minimum so the variety is always there to find:
+  // at least 4 feathers and 2 golden eggs on the course.
+  const featherXs = [2600, 5200, 9000, 12500];
+  for (const fx of featherXs) {
+    if (world.feathers.length >= 4) break;
+    if (!world.feathers.some((f) => Math.abs(f.x - fx) < 200)) {
+      world.feathers.push({ x: fx, y: cfg.GROUND_Y - 70, taken: false });
+    }
+  }
+  const eggXs = [4200, 10500];
+  for (const ex of eggXs) {
+    if (world.eggs.length >= 2) break;
+    if (!world.eggs.some((e) => Math.abs(e.x - ex) < 200)) {
+      world.eggs.push({ x: ex, y: cfg.GROUND_Y - 30, taken: false });
+    }
   }
 
   // A last line of corn on the forest approach, leading to the gate.

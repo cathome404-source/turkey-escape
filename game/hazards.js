@@ -126,4 +126,87 @@ TE.hazards = {
     }
     return got;
   },
+
+  // Golden feathers (v3 E): float higher than corn, so the pickup
+  // window reaches higher too. Returns the feathers collected.
+  checkFeathers(turkey, world) {
+    const got = [];
+    for (const f of world.feathers || []) {
+      if (!f.taken && Math.abs(f.x - turkey.x) < 52 && Math.abs(f.y - (turkey.y - 40)) < 90) {
+        f.taken = true;
+        got.push(f);
+      }
+    }
+    return got;
+  },
+
+  // Golden eggs (v3 E): rare, same reach as corn. Returns the eggs.
+  checkEggs(turkey, world) {
+    const got = [];
+    for (const e of world.eggs || []) {
+      if (!e.taken && Math.abs(e.x - turkey.x) < 52 && Math.abs(e.y - (turkey.y - 40)) < 70) {
+        e.taken = true;
+        got.push(e);
+      }
+    }
+    return got;
+  },
+
+  // Near miss (v3 B): distance from the turkey's centre to the
+  // nearest swinging blade, or null when no knife is near. A miss
+  // counts when the blade passes within NEAR_MISS_MAX but outside
+  // the hit radius (NEAR_MISS_MIN) — a whisker, not a hit.
+  nearestKnifeDist(turkey, world, time) {
+    let best = null;
+    for (const k of world.knives) {
+      const tip = TE.hazards.knifeTip(k, time);
+      const cx = turkey.x;
+      const cy = turkey.y - turkey.h * 0.55;
+      const dx = tip.x - k.x;
+      const dy = tip.y - k.pivotY;
+      const len2 = dx * dx + dy * dy;
+      let tt = ((cx - k.x) * dx + (cy - k.pivotY) * dy) / len2;
+      tt = Math.max(0, Math.min(1, tt));
+      const px = k.x + dx * tt;
+      const py = k.pivotY + dy * tt;
+      const dist = Math.hypot(cx - px, cy - py);
+      if (best === null || dist < best.dist) best = { dist, knife: k };
+    }
+    return best;
+  },
+
+  // A fence jumped cleanly but only just: the turkey's feet pass
+  // over the fence top by less than 40 px. Counts as a whisker too.
+  fenceNearMiss(turkey, world) {
+    const cfg = TE.config;
+    for (const f of world.fences) {
+      if (f._nmCounted) continue;
+      const fenceTop = cfg.GROUND_Y - f.h;
+      if (!turkey.grounded && Math.abs(turkey.x - f.x) < 30 &&
+          turkey.y > fenceTop - 40 && turkey.y <= fenceTop + 12) {
+        f._nmCounted = true;
+        return f;
+      }
+      // Once the turkey is well past the fence, never count it.
+      if (turkey.x > f.x + 60) f._nmCounted = true;
+    }
+    return null;
+  },
+
+  // Jumping over an oven with the feet skimming just above its top
+  // (within 40 px) is a whisker too.
+  ovenNearMiss(turkey, world) {
+    const cfg = TE.config;
+    for (const o of world.ovens) {
+      if (o._nmCounted) continue;
+      const top = cfg.GROUND_Y - o.h;
+      if (!turkey.grounded && Math.abs(turkey.x - o.x) < o.w / 2 &&
+          turkey.y > top - 40 && turkey.y <= top) {
+        o._nmCounted = true;
+        return o;
+      }
+      if (turkey.x > o.x + o.w / 2 + 60) o._nmCounted = true;
+    }
+    return null;
+  },
 };

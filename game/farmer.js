@@ -20,6 +20,8 @@ TE.newFarmer = function (turkeyX) {
     searchTimer: 0,     // seconds left scanning the last-seen spot
     justStartedChase: false, // set for one frame when a chase begins
     chaseFlash: 0,      // seconds the "!" pulses after a chase starts
+    barkText: null,     // v3 F: Farmer Gus's bark, shown in a bubble
+    barkT: 0,           // seconds the bark bubble is left to show
     graceT: TE.config.GRACE_S, // seconds of grace left: he cannot spot
                               // the turkey while this is above zero
     walkPhase: 0,
@@ -42,6 +44,9 @@ TE.farmerUpdate = function (f, dt, turkey, world) {
       f.state = "chase";
       f.justStartedChase = true;
       f.chaseFlash = 0.9;
+      // Farmer Gus barks when he spots the turkey (v3 F).
+      f.barkText = TE.config.FARMER_BARKS[Math.floor(Math.random() * TE.config.FARMER_BARKS.length)];
+      f.barkT = TE.config.BARK_S;
     }
   } else if (f.state === "chase") {
     if (!canSee) {
@@ -53,6 +58,8 @@ TE.farmerUpdate = function (f, dt, turkey, world) {
       f.state = "chase";
       f.justStartedChase = true;
       f.chaseFlash = 0.9;
+      f.barkText = TE.config.FARMER_BARKS[Math.floor(Math.random() * TE.config.FARMER_BARKS.length)];
+      f.barkT = TE.config.BARK_S;
     }
   }
 
@@ -85,6 +92,7 @@ TE.farmerUpdate = function (f, dt, turkey, world) {
   if (f.graceT > 0 && f.x > turkey.x - 200) f.x = turkey.x - 200;
   f.walkPhase += dt * Math.abs(speed) * 0.04;
   if (f.chaseFlash > 0) f.chaseFlash -= dt;
+  if (f.barkT > 0) f.barkT -= dt;
   // He never overtakes the turkey — he grabs instead.
   if (f.x > turkey.x - cfg.CATCH_DIST) f.x = turkey.x - cfg.CATCH_DIST;
   return gap;

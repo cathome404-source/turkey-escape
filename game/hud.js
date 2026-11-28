@@ -56,6 +56,35 @@ TE.hud = (function () {
       for (let i = 0; i < cfg.MAX_LIVES; i++) {
         heart(ctx, cfg.W - 44 - i * 52, 20, i < t.lives, 1.35);
       }
+      // Combo (v3 A) + missions tracker (v3 B), one row under the
+      // top bar: combo only shows while it is above x1, the tracker
+      // always shows. Far left / far right, clear of the centred
+      // hide pill.
+      ctx.font = "bold 24px sans-serif";
+      const mult = TE.comboMultiplier(t.streak);
+      if (mult > 1) {
+        ctx.fillStyle = "#ffd23e";
+        ctx.fillText("COMBO x" + mult, 20, 124);
+      }
+      const doneCount = Object.values(game.missions).filter(Boolean).length;
+      const missText = "MISSIONS " + doneCount + "/4";
+      ctx.fillStyle = "#fde6a8";
+      ctx.fillText(missText, cfg.W - 20 - ctx.measureText(missText).width, 124);
+      // Mission banner (v3 B): ~2 s, big and centred.
+      if (game.missionBanner) {
+        const bt = game.missionBanner.text;
+        ctx.font = "bold 30px sans-serif";
+        const bw = ctx.measureText(bt).width;
+        ctx.fillStyle = "rgba(46,28,10,0.82)";
+        ctx.fillRect((cfg.W - bw) / 2 - 16, 196, bw + 32, 46);
+        ctx.strokeStyle = "#ffd23e";
+        ctx.lineWidth = 3;
+        ctx.strokeRect((cfg.W - bw) / 2 - 16, 196, bw + 32, 46);
+        ctx.fillStyle = "#ffd23e";
+        ctx.textAlign = "center";
+        ctx.fillText(bt, cfg.W / 2, 228);
+        ctx.textAlign = "left";
+      }
       // Mute state, on a dark pill so it reads against the bright sky.
       ctx.font = "bold 18px sans-serif";
       const muteText = TE.audio.isMuted() ? "MUTED (M)" : "SOUND ON (M)";
@@ -147,10 +176,15 @@ TE.hud = (function () {
         hidden: false, grounded: true,
       }, 0, 0.6);
       ctx.restore();
+      // Missions (v3 B): the 4 missions in one short line, under the
+      // KPI strip, so the depth reads before playing.
+      ctx.fillStyle = "#ffd23e";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText("MISSIONS: Corn Collector  •  Close Shave  •  Hay Ghost  •  Kitchen Runner  —  each +100", cfg.W / 2, 352);
       ctx.fillStyle = "#fde6a8";
       ctx.font = "22px sans-serif";
       ctx.fillText("Run: arrows / WASD  •  Jump: Space  •  Hide by hay: H  •  Mute: M", cfg.W / 2, 380);
-      ctx.fillText("Grab corn for points. Jump fences, wade puddles, dodge the oven and knives.", cfg.W / 2, 412);
+      ctx.fillText("Grab corn for points, feathers +50, golden eggs +1 life. Jump fences, dodge ovens and knives.", cfg.W / 2, 412);
       ctx.textAlign = "left";
       button(ctx, this.startButton, "START  ▶", inside(this.startButton, mouse));
       ctx.fillStyle = "#fde6a8";

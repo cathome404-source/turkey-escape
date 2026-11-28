@@ -334,6 +334,66 @@ TE.render = (function () {
     ctx.fill();
   }
 
+  function drawFeather(ctx, f, camX, time) {
+    if (f.taken) return;
+    const sx = f.x - camX;
+    if (sx < -40 || sx > TE.config.W + 40) return;
+    // Golden feather, floating higher than corn, gentle bob + sway.
+    const bob = Math.sin(time * 2 + f.x) * 5;
+    const sway = Math.sin(time * 1.5 + f.x) * 0.18;
+    const y = f.y + bob;
+    ctx.save();
+    ctx.translate(sx, y);
+    ctx.rotate(-0.5 + sway);
+    // Soft glow so it reads as special at a glance.
+    ctx.fillStyle = "rgba(255,210,62,0.35)";
+    ellipse(ctx, 0, 0, 22, 26);
+    ctx.fillStyle = "#ffd23e";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e8a91c";
+    ctx.beginPath();
+    ctx.ellipse(0, -12, 5, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Shaft + barbs.
+    ctx.strokeStyle = "#b8902a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.lineTo(0, 30);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawEgg(ctx, e, camX, time) {
+    if (e.taken) return;
+    const sx = e.x - camX;
+    if (sx < -40 || sx > TE.config.W + 40) return;
+    // Golden egg: egg-shaped, gold, with a pulsing glow — nothing
+    // like a corn cob.
+    const pulse = 0.5 + Math.sin(time * 4 + e.x) * 0.25;
+    const bob = Math.sin(time * 3 + e.x) * 3;
+    const y = e.y + bob;
+    ctx.fillStyle = `rgba(255,210,62,${0.4 * pulse})`;
+    ellipse(ctx, sx, y, 26, 30);
+    const grad = ctx.createLinearGradient(sx - 14, y - 20, sx + 14, y + 20);
+    grad.addColorStop(0, "#ffe98a");
+    grad.addColorStop(0.5, "#ffd23e");
+    grad.addColorStop(1, "#c98a1b");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(sx, y, 14, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Shine + speckles.
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ellipse(ctx, sx - 5, y - 8, 4, 7);
+    ctx.fillStyle = "#a86a12";
+    ellipse(ctx, sx + 5, y + 6, 2, 2);
+    ellipse(ctx, sx - 6, y + 8, 2, 2);
+    ellipse(ctx, sx + 3, y - 2, 1.5, 1.5);
+  }
+
   function drawOven(ctx, o, camX, time) {
     const sx = o.x - camX;
     if (sx < -220 || sx > TE.config.W + 220) return;
@@ -557,6 +617,34 @@ TE.render = (function () {
     ctx.fillStyle = "#1a1a1a";
     ellipse(ctx, 8, -120, 3, 3);
     ctx.restore();
+    // Farmer Gus barks (v3 F): a small speech bubble above him when
+    // a chase starts — never covering the turkey ahead of him.
+    if (f.barkT > 0 && f.barkText) {
+      const bob = Math.sin(time * 5) * 3;
+      ctx.font = "bold 20px sans-serif";
+      const tw = ctx.measureText(f.barkText).width;
+      const bx = sx - tw / 2 - 12;
+      const by = feetY - 248 + bob;
+      ctx.fillStyle = "rgba(255,250,235,0.96)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, tw + 24, 34, 10);
+      ctx.fill();
+      ctx.strokeStyle = "#5d3a1a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Little tail pointing down at him.
+      ctx.fillStyle = "rgba(255,250,235,0.96)";
+      ctx.beginPath();
+      ctx.moveTo(sx - 8, by + 32);
+      ctx.lineTo(sx + 8, by + 32);
+      ctx.lineTo(sx, by + 46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#2e1c0a";
+      ctx.textAlign = "center";
+      ctx.fillText(f.barkText, sx, by + 24);
+      ctx.textAlign = "left";
+    }
     // Warning icon when he starts chasing: a pulsing red "!".
     if (f.chasing) {
       const bob = Math.sin(time * 6) * 4;
@@ -674,9 +762,34 @@ TE.render = (function () {
     zoneTint(ctx, world, camX);
     drawKitchenDoor(ctx, world, camX);
     for (const h of world.haystacks) drawHaystack(ctx, h, camX);
+    // "[H] HIDE" prompt (v3 F): a small tag above the nearest
+    // haystack while the turkey is close enough to duck into it.
+    if (!turkey.hidden) {
+      const hay = TE.nearHaystack(turkey, world, TE.config.HIDE_PROMPT_RANGE);
+      if (hay) {
+        const hx = hay.x - camX;
+        const hy = TE.config.GROUND_Y - 150;
+        ctx.font = "bold 19px sans-serif";
+        const label = "[H] HIDE";
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = "rgba(46,28,10,0.85)";
+        ctx.beginPath();
+        ctx.roundRect(hx - tw / 2 - 10, hy - 24, tw + 20, 30, 8);
+        ctx.fill();
+        ctx.strokeStyle = "#ffd23e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#ffd23e";
+        ctx.textAlign = "center";
+        ctx.fillText(label, hx, hy - 3);
+        ctx.textAlign = "left";
+      }
+    }
     for (const f of world.fences) drawFence(ctx, f, camX);
     for (const p of world.puddles) drawPuddle(ctx, p, camX);
     for (const c of world.corn) drawCorn(ctx, c, camX, time);
+    for (const f of world.feathers || []) drawFeather(ctx, f, camX, time);
+    for (const e of world.eggs || []) drawEgg(ctx, e, camX, time);
     for (const o of world.ovens) drawOven(ctx, o, camX, time);
     for (const k of world.knives) drawKnife(ctx, k, camX, time);
     drawGate(ctx, world, camX);
