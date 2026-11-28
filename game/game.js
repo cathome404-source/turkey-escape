@@ -113,7 +113,10 @@ TE.game = (function () {
 
     // Corn.
     const got = TE.hazards.checkCorn(t, g.world);
-    if (got > 0) TE.audio.pickup();
+    if (got > 0) {
+      t.corn += got;
+      TE.audio.pickup();
+    }
 
     // The oven mouth is instant death — no life lost, the run ends.
     // It ignores invulnerability: falling in is falling in.
